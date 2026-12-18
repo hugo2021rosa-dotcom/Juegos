@@ -26,10 +26,10 @@ label{font-size:.85rem;opacity:.8}
 .code{font-size:3.2rem;letter-spacing:8px;text-align:center;font-weight:800;color:var(--a)}
 .pl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
 .chip{background:#10143f;border-radius:12px;padding:13px 6px;text-align:center;font-weight:600;position:relative;overflow:hidden;border:2px solid transparent;word-break:break-word}
+.chip.alive{background:#167a4a;border-color:#1f9a62}
+.chip.dead{background:#b3182b;color:#fff;border-color:#ff3b4e}
+.chip.sel{background:#2ee59d;color:#032a1c;border-color:#fff}
 .chip.me{border-color:var(--a)}
-.chip.sel{border-color:var(--g);background:#0f3a35}
-.chip.dead{color:var(--r)}
-.chip.dead::after{content:"ELIMINADO";position:absolute;left:-10%;right:-10%;top:50%;transform:translateY(-50%) rotate(-14deg);text-align:center;font-size:.68rem;font-weight:800;background:rgba(255,59,78,.22);border-top:2px solid var(--r);border-bottom:2px solid var(--r);padding:1px 0}
 .time{text-align:center;font-size:2.4rem;font-weight:800}
 .role{text-align:center;padding:30px 10px;font-size:1.2rem}
 .big{font-size:2rem;font-weight:800;margin:6px 0}
@@ -236,9 +236,10 @@ let me=LS.imp_id||(LS.imp_id=Math.random().toString(36).slice(2,10)),room=null,c
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const now=()=>Date.now()+off,ref=()=>doc(db,'salas',code);
-const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const rnd=n=>{const u=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%n};
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const win=ps=>{const al=ps.filter(p=>!p.out),im=al.filter(p=>p.imp).length;return im===0?'inocentes':im>=al.length-im?'impostores':''};
-const pickW=c=>{const w=WORDS[Math.random()*WORDS.length|0];return{w:w.w,hint:c.h?[0,'Categoría: '+w.c,w.b,w.m][c.h]:''}};
+const pickW=c=>{const w=WORDS[rnd(WORDS.length)];return{w:w.w,hint:c.h?[0,'Categoría: '+w.c,w.b,w.m][c.h]:''}};
 const sync=async()=>{try{const r=doc(db,'_t',me),t0=Date.now();await setDoc(r,{t:serverTimestamp()});const s=await getDoc(r);off=s.data().t.toMillis()-(t0+Date.now())/2}catch(e){}};
 const ready=sync();
 const cfg=()=>({n:+g('n'),k:+g('k'),d:+g('d'),v:+g('v'),h:+g('h')});
@@ -246,7 +247,7 @@ const okc=c=>{if(c.n<3||c.k<1||c.k*2>=c.n){alert('Mínimo 3 jugadores y los impo
 const tm='<div class="time" id="tm"></div>';
 const bk=v=>`<button class="back" data-a="go" data-v="${v}">← Atrás</button>`;
 const rh=(imp,w,h)=>imp?`<div class="big imp">😈 IMPOSTOR</div><p>${h?'Pista: <b>'+esc(h)+'</b>':'Sin pista'}</p>`:`<div>Tu palabra</div><div class="big">${esc(w)}</div>`;
-const chips=(ps,ids,fn,sel)=>`<div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':''} ${i===me?'me':''} ${i===sel?'sel':''}" ${fn?fn(i):''}>${esc(ps[i].name)}</div>`).join('')}</div>`;
+const chips=(ps,ids,fn,sel)=>`<div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':ps[i].out===false?'alive':''} ${i===me?'me':''} ${i===sel?'sel':''}" ${fn?fn(i):''}>${esc(ps[i].name)}</div>`).join('')}</div>`;
 const cfgForm=()=>`<label>Número de jugadores</label><input id="n" type="number" min="3" max="40" value="6">
 <label>Número de impostores</label><input id="k" type="number" min="1" max="10" value="1">
 <label>Tiempo de debate</label><select id="d">${[1,2,3,5,8,10].map(m=>`<option value="${m*60}" ${m==3?'selected':''}>${m} min</option>`).join('')}</select>
