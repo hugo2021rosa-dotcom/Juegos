@@ -44,7 +44,12 @@ label{font-size:.85rem;opacity:.8}
 #side .pn a{color:var(--a);word-break:break-all;font-size:.85rem;display:block;margin:10px 0 4px}
 #side .pn .btn{padding:10px;margin:6px 0 0;font-size:.95rem}
 #side .tb{align-self:flex-start;width:42px;height:48px;border:2px solid #3b3f9a;border-left:0;border-radius:0 14px 14px 0;background:var(--c);color:#fff;font-size:1.2rem;padding:0}
-</style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img src="qr.png" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
+#side .pn img{cursor:zoom-in}
+#zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px}
+#zoom.open{display:flex}
+#zoom img{width:min(92vw,80vh);background:#fff;padding:12px;border-radius:16px}
+</style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img id="qrimg" src="qr.png?v=3" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
+<div id="zoom"><img src="qr.png?v=3" alt="QR grande"></div>
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -356,6 +361,9 @@ setInterval(()=>{
 const sd=document.getElementById('side');
 document.getElementById('tb').onclick=()=>sd.classList.toggle('open');
 document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText('https://hugo2021rosa-dotcom.github.io/Juegos/');e.target.textContent='¡Copiado!'}catch(x){e.target.textContent='Copia el enlace a mano'}setTimeout(()=>e.target.textContent='Copiar enlace',1800)};
+const zm=document.getElementById('zoom');
+document.getElementById('qrimg').onclick=()=>zm.classList.add('open');
+zm.onclick=()=>zm.classList.remove('open');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()&&r.data().players[me])enter(ss);else LS.removeItem('imp_s')}).catch(()=>{});
