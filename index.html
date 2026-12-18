@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1030">
+<title>Impostor</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0b1030;--c:#1b1f55;--p:#7c5cff;--a:#22d3ee;--r:#ff3b4e;--g:#2ee59d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#2a1565,var(--bg) 60%) fixed;padding:env(safe-area-inset-top) 16px 28px}
+#app{max-width:480px;margin:0 auto;padding-top:20px}
+h1{text-align:center;font-size:2.1rem;margin:12px 0 26px}
+h2{text-align:center;margin:8px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.tile{background:var(--c);border:2px solid #3b3f9a;border-radius:24px;padding:20px 10px;text-align:center;font-size:1.1rem;font-weight:700;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.tile span{font-size:2.8rem}
+button{font:inherit}
+.btn{display:block;width:100%;padding:15px;margin:10px 0;border:0;border-radius:16px;background:linear-gradient(90deg,var(--p),#4f8bff);color:#fff;font-weight:700;font-size:1.05rem}
+.btn.s{background:var(--c);border:2px solid #3b3f9a}
+.btn:disabled{opacity:.4}
+input,select{width:100%;padding:13px;border-radius:12px;border:2px solid #3b3f9a;background:#10143f;color:#fff;font:inherit;margin:4px 0 12px}
+label{font-size:.85rem;opacity:.8}
+.card{background:var(--c);border-radius:20px;padding:18px;margin:12px 0}
+.code{font-size:3.2rem;letter-spacing:8px;text-align:center;font-weight:800;color:var(--a)}
+.pl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.chip{background:#10143f;border-radius:12px;padding:13px 6px;text-align:center;font-weight:600;position:relative;overflow:hidden;border:2px solid transparent;word-break:break-word}
+.chip.me{border-color:var(--a)}
+.chip.sel{border-color:var(--g);background:#0f3a35}
+.chip.dead{color:var(--r)}
+.chip.dead::after{content:"ELIMINADO";position:absolute;left:-10%;right:-10%;top:50%;transform:translateY(-50%) rotate(-14deg);text-align:center;font-size:.68rem;font-weight:800;background:rgba(255,59,78,.22);border-top:2px solid var(--r);border-bottom:2px solid var(--r);padding:1px 0}
+.time{text-align:center;font-size:2.4rem;font-weight:800}
+.role{text-align:center;padding:30px 10px;font-size:1.2rem}
+.big{font-size:2rem;font-weight:800;margin:6px 0}
+.imp{color:var(--r)}
+.back{background:none;border:0;color:var(--a);font-size:1rem;padding:6px 0}
+.msg{text-align:center;background:#3b2a00;color:#ffd166;border-radius:12px;padding:10px;margin:8px 0;font-weight:700}
+.c{text-align:center}
+</style></head><body><div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const db=getFirestore(initializeApp({apiKey:"AIzaSyDMtslHaS15gDwEnqLAE-8e7MhG07XbYEQ",authDomain:"juegos-c10fb.firebaseapp.com",projectId:"juegos-c10fb",storageBucket:"juegos-c10fb.firebasestorage.app",messagingSenderId:"588059142714",appId:"1:588059142714:web:dd5d4a9a3810e6fa4c6303"}));
+
+// Palabra | categoría (pista mala) | pista buena | pista muy buena
+const WORDS=`Pizza|Comida|Italia|Masa con queso y tomate
+Paella|Comida|España|Arroz con azafrán
+Hamburguesa|Comida|Pan|Carne entre dos panes
+Helado|Comida|Frío|Postre en cucurucho
+Chocolate|Comida|Dulce|Sale del cacao
+Tortilla|Comida|Huevo|Se hace con patata y huevo
+Perro|Animal|Mascota|Ladra y mueve la cola
+Gato|Animal|Felino|Maúlla y caza ratones
+Elefante|Animal|Grande|Tiene trompa larga
+Jirafa|Animal|África|Cuello larguísimo
+Pingüino|Animal|Frío|Ave que nada y no vuela
+Delfín|Animal|Mar|Mamífero marino muy listo
+Playa|Lugar|Verano|Arena y mar
+Hospital|Lugar|Salud|Médicos y camas
+Colegio|Lugar|Niños|Aulas y recreo
+Aeropuerto|Lugar|Viajes|Pistas y aviones
+Cine|Lugar|Pantalla|Palomitas y película
+Biblioteca|Lugar|Silencio|Estantes llenos de libros
+Móvil|Objeto|Pantalla|Llamadas y aplicaciones
+Paraguas|Objeto|Lluvia|Se abre para no mojarte
+Bicicleta|Objeto|Ruedas|Dos ruedas y pedales
+Reloj|Objeto|Hora|Agujas o digital, en la muñeca
+Gafas|Objeto|Ojos|Se usan para ver mejor
+Mochila|Objeto|Espalda|Llevas dentro los libros
+Fútbol|Deporte|Balón|Once contra once con portero
+Baloncesto|Deporte|Canasta|Se encesta un balón
+Natación|Deporte|Agua|Crol y braza
+Tenis|Deporte|Raqueta|Pelota amarilla y red
+Médico|Profesión|Salud|Bata blanca y fonendoscopio
+Bombero|Profesión|Fuego|Casco y manguera
+Profesor|Profesión|Clase|Corrige exámenes
+Cocinero|Profesión|Cocina|Gorro blanco y fogones
+Navidad|Fiesta|Diciembre|Regalos y turrón
+Carnaval|Fiesta|Disfraces|Febrero con máscaras y desfiles
+Feria|Fiesta|Atracciones|Casetas, farolillos y noria`.split('\n').map(l=>{const[w,c,b,m]=l.split('|');return{w,c,b,m}});
+
+const $=document.getElementById('app'),LS=localStorage,g=i=>document.getElementById(i).value;
+let me=LS.imp_id||(LS.imp_id=Math.random().toString(36).slice(2,10)),room=null,code=null,unsub=null,off=0,reveal=false,S={scr:'home'},L=null,end=0,lock=0,adv='',early='',pk='';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const now=()=>Date.now()+off,ref=()=>doc(db,'salas',code);
+const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const win=ps=>{const al=ps.filter(p=>!p.out),im=al.filter(p=>p.imp).length;return im===0?'inocentes':im>=al.length-im?'impostores':''};
+const pickW=c=>{const w=WORDS[Math.random()*WORDS.length|0];return{w:w.w,hint:c.h?[0,'Categoría: '+w.c,w.b,w.m][c.h]:''}};
+const sync=async()=>{try{const r=doc(db,'_t',me),t0=Date.now();await setDoc(r,{t:serverTimestamp()});const s=await getDoc(r);off=s.data().t.toMillis()-(t0+Date.now())/2}catch(e){}};
+const ready=sync();
+const cfg=()=>({n:+g('n'),k:+g('k'),d:+g('d'),v:+g('v'),h:+g('h')});
+const okc=c=>{if(c.n<3||c.k<1||c.k*2>=c.n){alert('Mínimo 3 jugadores y los impostores deben ser menos de la mitad');return false}return true};
+const tm='<div class="time" id="tm"></div>';
+const bk=v=>`<button class="back" data-a="go" data-v="${v}">← Atrás</button>`;
+const rh=(imp,w,h)=>imp?`<div class="big imp">😈 IMPOSTOR</div><p>${h?'Pista: <b>'+esc(h)+'</b>':'Sin pista'}</p>`:`<div>Tu palabra</div><div class="big">${esc(w)}</div>`;
+const chips=(ps,ids,fn,sel)=>`<div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':''} ${i===me?'me':''} ${i===sel?'sel':''}" ${fn?fn(i):''}>${esc(ps[i].name)}</div>`).join('')}</div>`;
+const cfgForm=()=>`<label>Número de jugadores</label><input id="n" type="number" min="3" max="40" value="6">
+<label>Número de impostores</label><input id="k" type="number" min="1" max="10" value="1">
+<label>Tiempo de debate</label><select id="d">${[1,2,3,5,8,10].map(m=>`<option value="${m*60}" ${m==3?'selected':''}>${m} min</option>`).join('')}</select>
+<label>Tiempo de votación</label><select id="v">${[30,60,90,120].map(s=>`<option value="${s}" ${s==60?'selected':''}>${mmss(s)}</option>`).join('')}</select>
+<label>Pista para el impostor</label><select id="h"><option value="0">Sin pista</option><option value="1">Mala</option><option value="2" selected>Buena</option><option value="3">Muy buena</option></select>`;
+const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
+
+const V={
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div></div>`,
+game:()=>`<button class="back" data-a="go" data-v="home">← Juegos</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
+multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
+join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
+local:()=>bk('game')+`<h2>1 móvil</h2>`+cfgForm()+`<button class="btn" data-a="lstart">Empezar</button>`,
+room:()=>{if(!room)return'<h2>Conectando…</h2>';const x=({lobby:vLobby,debate:vDebate,vote:vVote,result:vResult,end:vEnd})[room.state]();return x+`<button class="btn s" data-a="exit">Salir</button>`},
+lpass:()=>{const p=L.ps[L.i];return `<h2>Jugador ${L.i+1} de ${L.ps.length}</h2><div class="card role" data-a="rev">${reveal?rh(p.imp,L.w,L.hint):'👆 Toca para ver tu rol y tápalo después'}</div><button class="btn" data-a="lnext">${L.i+1<L.ps.length?'Ocultar y pasar el móvil':'Ocultar y empezar el debate'}</button>`},
+ldebate:()=>`<h2>Ronda ${L.r} · Debate</h2>${tm}<p class="c">Dad pistas por turnos sobre la palabra</p>${chips(L.ps,L.ps.map((_,i)=>i))}<button class="btn" data-a="lvote">Ir a votar</button>`,
+lvote:()=>`<h2>Votación</h2>${tm}${L.msg?`<div class="msg">${L.msg}</div>`:''}<p class="c">Votad en voz alta y tocad al elegido</p>${chips(L.ps,L.ps.map((_,i)=>i),i=>L.ps[i].out?'':`data-a="lpick" data-v="${i}"`,L.sel)}<button class="btn" data-a="lok" ${L.sel==null?'disabled':''}>Eliminar al elegido</button><button class="btn s" data-a="lexp">Empate</button>`,
+lresult:()=>resultCard(L.last)+`<button class="btn" data-a="lcont">Continuar</button>`,
+lend:()=>endCard(L.win,L.w,L.ps)+`<button class="btn" data-a="go" data-v="home">Inicio</button>`
+};
+const resultCard=l=>`<div class="card role"><div style="font-size:3rem">${l.tie?'🤝':l.imp?'🎉':'😬'}</div>${l.tie?'<div class="big">Empate</div><p>Nadie es eliminado</p>':`<div class="big">${esc(l.name)}</div><p>ha sido eliminado y <b style="color:var(--${l.imp?'g':'r'})">${l.imp?'SÍ era impostor':'NO era impostor'}</b></p>`}</div>`;
+const endCard=(w,word,ps)=>`<div class="card role"><div style="font-size:3rem">${w==='impostores'?'😈':'🕵️'}</div><div class="big">Ganan los ${w}</div><p>La palabra era <b>${esc(word)}</b></p></div><div class="pl">${Object.keys(ps).map(i=>`<div class="chip" style="${ps[i].imp?'color:var(--r)':''}">${esc(ps[i].name)}<br><small>${ps[i].imp?'😈 impostor':'inocente'}</small></div>`).join('')}</div>`;
+
+function vLobby(){const ps=room.players,ids=Object.keys(ps),h=room.host===me,min=room.cfg.k*2+1;
+return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Jugadores ${ids.length}/${room.cfg.n} · ${room.cfg.k} impostor${room.cfg.k>1?'es':''}</p>${chips(ps,ids)}${h?`<button class="btn" data-a="start" ${ids.length<min?'disabled':''}>▶ Start</button>${ids.length<min?`<p class="c">Hacen falta al menos ${min} jugadores</p>`:''}`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
+function vDebate(){const R=room,p=R.players[me];return `<h2>Ronda ${R.round} · Debate</h2>${tm}<div class="card role" data-a="rev">${reveal?rh(p.imp,R.word,R.hint):'👆 Toca para ver tu rol'}${p.out?'<p class="imp">Estás eliminado</p>':''}</div>${chips(R.players,Object.keys(R.players))}${skipB()}`}
+function vVote(){const R=room,ps=R.players,p=ps[me],my=R.votes[me];
+return `<h2>Votación</h2>${tm}${R.msg?`<div class="msg">${R.msg}</div>`:''}${chips(ps,Object.keys(ps),i=>!ps[i].out&&!p.out&&i!==me?`data-a="vote" data-v="${i}"`:'',my)}<p class="c">${p.out?'Estás eliminado: solo puedes mirar':my?'Voto enviado ✔ (puedes cambiarlo)':'Toca a quien quieras votar'}</p>${skipB()}`}
+function vResult(){return resultCard(room.last)+tm+'<p class="c">Siguiente ronda…</p>'+skipB()}
+function vEnd(){return endCard(room.winner,room.word,room.players)+(room.host===me?'<button class="btn" data-a="again">Volver a la sala</button>':'')}
+
+function go(s){S={scr:s};lock=0;render()}
+function render(){$.innerHTML=V[S.scr]()}
+
+function enter(cd){code=cd;S={scr:'room'};unsub&&unsub();unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();const k=room.state+room.round;if(k!==pk){pk=k;reveal=false}if(S.scr==='room')render()});render()}
+function leave(){unsub&&unsub();unsub=room=code=null;LS.removeItem('imp_s');go('home')}
+
+async function create(){
+ const name=g('nm').trim(),c=cfg();if(!name)return alert('Pon tu nombre');if(!okc(c))return;
+ await ready;let cd;do{cd=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('')}while((await getDoc(doc(db,'salas',cd))).exists());
+ await setDoc(doc(db,'salas',cd),{host:me,cfg:c,state:'lobby',players:{[me]:{name}},created:Date.now()});
+ LS.imp_s=cd;enter(cd)}
+async function join(){
+ const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');
+ const r=await getDoc(doc(db,'salas',cd));if(!r.exists())return alert('Sala no encontrada');
+ const d=r.data(),ps=d.players;
+ if(!ps[me]){
+  if(d.state!=='lobby')return alert('La partida ya ha empezado');
+  if(Object.keys(ps).length>=d.cfg.n)return alert('La sala está llena');
+  if(Object.values(ps).some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('Ese nombre ya está en la sala');
+  await updateDoc(doc(db,'salas',cd),{['players.'+me]:{name}})}
+ await ready;LS.imp_s=cd;enter(cd)}
+async function start(){
+ const R=room,ids=Object.keys(R.players),w=pickW(R.cfg),imps=new Set(shuf(ids).slice(0,R.cfg.k));
+ const u={state:'debate',round:1,word:w.w,hint:w.hint,votes:{},extra:false,msg:'',last:null,winner:'',phaseEnd:now()+R.cfg.d*1000};
+ ids.forEach(i=>{u['players.'+i+'.imp']=imps.has(i);u['players.'+i+'.out']=false});
+ await updateDoc(ref(),u)}
+async function advance(){
+ const R=room,st=R.state;
+ if(st==='debate')return updateDoc(ref(),{state:'vote',votes:{},extra:false,msg:'',phaseEnd:now()+R.cfg.v*1000});
+ if(st==='vote')return tally();
+ if(st==='result'){const w=win(Object.values(R.players));
+  return w?updateDoc(ref(),{state:'end',winner:w}):updateDoc(ref(),{state:'debate',round:R.round+1,votes:{},msg:'',phaseEnd:now()+R.cfg.d*1000})}}
+async function tally(){
+ const R=room,ps=R.players,cnt={};
+ Object.entries(R.votes||{}).forEach(([v,t])=>{if(ps[v]&&!ps[v].out&&ps[t]&&!ps[t].out)cnt[t]=(cnt[t]||0)+1});
+ const mx=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(i=>cnt[i]===mx);
+ if(mx===0||top.length>1){
+  if(!R.extra)return updateDoc(ref(),{extra:true,votes:{},msg:'🤝 ¡Empate! Un minuto extra para votar',phaseEnd:now()+60000});
+  return updateDoc(ref(),{state:'result',last:{tie:true},phaseEnd:now()+7000})}
+ const id=top[0];
+ return updateDoc(ref(),{state:'result',last:{name:ps[id].name,imp:ps[id].imp,tie:false},['players.'+id+'.out']:true,phaseEnd:now()+7000})}
+
+// Modo 1 móvil
+function lStart(){const c=cfg();if(!okc(c))return;const w=pickW(c),im=new Set(shuf([...Array(c.n).keys()]).slice(0,c.k));
+ L={c,w:w.w,hint:w.hint,r:1,i:0,sel:null,extra:false,msg:'',ps:Array.from({length:c.n},(_,i)=>({name:'Jugador '+(i+1),imp:im.has(i),out:false}))};reveal=false;go('lpass')}
+function lDebate(){L.r=L.r||1;end=Date.now()+L.c.d*1000;go('ldebate')}
+function lTally(tie){
+ if(tie||L.sel==null)L.last={tie:true};else{const p=L.ps[L.sel];p.out=true;L.last={name:p.name,imp:p.imp,tie:false}}
+ go('lresult')}
+
+const A={
+go:v=>go(v),rev:()=>{reveal=!reveal;render()},create,join,start,
+vote:v=>updateDoc(ref(),{['votes.'+me]:v}),
+skip:()=>updateDoc(ref(),{phaseEnd:now()-1}),
+again:()=>updateDoc(ref(),{state:'lobby'}),
+exit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();
+ try{if(R.state==='lobby'||R.state==='end'){if(R.host===me)await deleteDoc(doc(db,'salas',c));else if(R.state==='lobby')await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}}catch(e){}},
+lstart:lStart,
+lnext:()=>{reveal=false;L.i++;if(L.i>=L.ps.length)lDebate();else render()},
+lvote:()=>{end=Date.now()+L.c.v*1000;L.sel=null;L.extra=false;L.msg='';go('lvote')},
+lpick:v=>{L.sel=+v;render()},
+lok:()=>lTally(false),
+lexp:()=>{if(L.sel!=null)return lTally(false);if(!L.extra){L.extra=true;L.msg='🤝 ¡Empate! Un minuto extra';end=Date.now()+60000;lock=0;render()}else lTally(true)},
+lcont:()=>{const w=win(L.ps);if(w){L.win=w;go('lend')}else{L.r++;L.sel=null;lDebate()}}
+};
+$.onclick=e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)};
+
+setInterval(()=>{
+ const t=document.getElementById('tm');
+ if(S.scr==='room'&&room&&room.phaseEnd){
+  const R=room,r=(R.phaseEnd-now())/1000,k=R.state+R.round+R.phaseEnd;
+  if(t)t.textContent=mmss(r);
+  if(R.host===me){
+   if(R.state==='vote'&&r>1&&early!==k&&Object.keys(R.players).filter(i=>!R.players[i].out).every(i=>R.votes[i])){early=k;A.skip()}
+   if(r<=0&&adv!==k){adv=k;advance()}}
+ }else if(S.scr==='ldebate'||S.scr==='lvote'){
+  const r=(end-Date.now())/1000;if(t)t.textContent=mmss(r);
+  if(r<=0&&!lock){lock=1;A[S.scr==='ldebate'?'lvote':'lexp']()}}
+},250);
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+render();
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()&&r.data().players[me])enter(ss);else LS.removeItem('imp_s')}).catch(()=>{});
+</script></body></html>
