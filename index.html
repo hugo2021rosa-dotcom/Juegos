@@ -37,7 +37,15 @@ label{font-size:.85rem;opacity:.8}
 .back{background:none;border:0;color:var(--a);font-size:1rem;padding:6px 0}
 .msg{text-align:center;background:#3b2a00;color:#ffd166;border-radius:12px;padding:10px;margin:8px 0;font-weight:700}
 .c{text-align:center}
-</style></head><body><div id="app"></div>
+#side{position:fixed;left:0;top:calc(env(safe-area-inset-top) + 12px);z-index:10;display:flex;transform:translateX(calc(-100% + 42px));transition:transform .3s}
+#side.open{transform:none}
+#side .pn{background:var(--c);border:2px solid #3b3f9a;border-left:0;border-radius:0 0 14px 0;padding:14px;width:240px;text-align:center}
+#side .pn img{width:100%;border-radius:12px;background:#fff;padding:8px}
+#side .pn a{color:var(--a);word-break:break-all;font-size:.85rem;display:block;margin:10px 0 4px}
+#side .pn .btn{padding:10px;margin:6px 0 0;font-size:.95rem}
+#side .tb{align-self:flex-start;width:42px;height:48px;border:2px solid #3b3f9a;border-left:0;border-radius:0 14px 14px 0;background:var(--c);color:#fff;font-size:1.2rem;padding:0}
+</style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img src="qr.png" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
+<div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -78,7 +86,145 @@ Profesor|Profesión|Clase|Corrige exámenes
 Cocinero|Profesión|Cocina|Gorro blanco y fogones
 Navidad|Fiesta|Diciembre|Regalos y turrón
 Carnaval|Fiesta|Disfraces|Febrero con máscaras y desfiles
-Feria|Fiesta|Atracciones|Casetas, farolillos y noria`.split('\n').map(l=>{const[w,c,b,m]=l.split('|');return{w,c,b,m}});
+Feria|Fiesta|Atracciones|Casetas, farolillos y noria
+Sándwich|Comida|Pan|Dos rebanadas con relleno
+Croquetas|Comida|Bechamel|Bolitas fritas rellenas
+Gazpacho|Comida|Frío|Sopa de tomate para el verano
+Macarrones|Comida|Pasta|Tubos con tomate y queso
+Sushi|Comida|Japón|Arroz con pescado crudo
+Tarta|Comida|Cumpleaños|Dulce con velas encima
+Palomitas|Comida|Maíz|Se comen en el cine
+Jamón|Comida|Cerdo|Se corta en lonchas finas
+Sopa|Comida|Caliente|Se toma con cuchara
+Ensalada|Comida|Verde|Lechuga, tomate y aceite
+Churros|Comida|Chocolate|Masa frita para mojar
+Café|Bebida|Mañana|Bebida oscura con cafeína
+Zumo|Bebida|Fruta|Naranja exprimida
+Plátano|Fruta|Amarillo|Se pela antes de comer
+Manzana|Fruta|Roja|Crece en un árbol y hay verdes y rojas
+Sandía|Fruta|Verano|Verde por fuera y roja con pepitas
+Fresa|Fruta|Roja|Pequeña y con nata
+Uvas|Fruta|Racimo|Se toman doce en Nochevieja
+Caballo|Animal|Granja|Se monta y galopa
+Vaca|Animal|Granja|Da leche
+León|Animal|Selva|El rey con melena
+Tigre|Animal|Rayas|Felino naranja con rayas negras
+Oso|Animal|Bosque|Hiberna en invierno
+Lobo|Animal|Manada|Aúlla a la luna
+Zorro|Animal|Bosque|Astuto y de cola peluda
+Conejo|Animal|Orejas|Orejas largas y le gustan las zanahorias
+Tortuga|Animal|Lenta|Lleva un caparazón
+Serpiente|Animal|Reptil|Sin patas y sisea
+Cocodrilo|Animal|Río|Reptil de grandes dientes
+Águila|Animal|Ave|Vuela alto y ve de lejos
+Búho|Animal|Noche|Ave nocturna de ojos grandes
+Mono|Animal|Selva|Se cuelga de los árboles
+Cebra|Animal|Rayas|Parece un caballo a rayas blancas y negras
+Tiburón|Animal|Mar|Aleta en el agua y muchos dientes
+Pulpo|Animal|Mar|Tiene ocho tentáculos
+Abeja|Animal|Insecto|Hace miel
+Mariposa|Animal|Alas|Antes fue oruga
+Cerdo|Animal|Granja|Gruñe y le gusta el barro
+Montaña|Lugar|Altura|Se escala y tiene cima
+Supermercado|Lugar|Compras|Carritos y cajas
+Estadio|Lugar|Deporte|Gradas llenas de aficionados
+Museo|Lugar|Cultura|Cuadros y esculturas
+Parque|Lugar|Aire libre|Columpios y bancos
+Zoo|Lugar|Animales|Jaulas y visitas en familia
+Farmacia|Lugar|Medicinas|Cruz verde
+Panadería|Lugar|Pan|Huele a recién hecho
+Iglesia|Lugar|Campanas|Misas y bodas
+Piscina|Lugar|Agua|Se nada y hay socorrista
+Gimnasio|Lugar|Ejercicio|Pesas y máquinas
+Restaurante|Lugar|Comer|Camareros y carta
+Hotel|Lugar|Viajes|Habitaciones y recepción
+Castillo|Lugar|Antiguo|Torres y murallas
+Estación|Lugar|Viajes|Andenes y vías
+Cocina|Casa|Comida|Fogones y nevera
+Baño|Casa|Higiene|Ducha y lavabo
+Sofá|Casa|Salón|Para ver la tele sentado
+Llaves|Objeto|Puerta|Abren la casa
+Cuchara|Objeto|Cubiertos|Para la sopa
+Tenedor|Objeto|Cubiertos|Tiene puntas
+Cuchillo|Objeto|Cubiertos|Corta y tiene filo
+Silla|Objeto|Muebles|Tiene cuatro patas y respaldo
+Mesa|Objeto|Muebles|Se come o se estudia encima
+Cama|Objeto|Dormir|Sábanas y almohada
+Espejo|Objeto|Reflejo|Te ves en él
+Lámpara|Objeto|Luz|Se enciende con un interruptor
+Televisión|Objeto|Pantalla|Series y mando a distancia
+Ordenador|Objeto|Teclado|Se usa para trabajar o jugar
+Auriculares|Objeto|Música|Van en las orejas
+Cámara|Objeto|Fotos|Captura imágenes
+Libro|Objeto|Páginas|Se lee
+Lápiz|Objeto|Escribir|Se afila y se borra
+Tijeras|Objeto|Cortar|Dos hojas unidas
+Pelota|Objeto|Juego|Rebota
+Globo|Objeto|Fiesta|Se infla
+Maleta|Objeto|Viaje|Ruedas y ropa dentro
+Cartera|Objeto|Dinero|Guarda tarjetas y billetes
+Escoba|Objeto|Limpieza|Barre el suelo
+Nevera|Objeto|Frío|Conserva los alimentos
+Microondas|Objeto|Cocina|Calienta en segundos
+Lavadora|Objeto|Ropa|Gira con agua y jabón
+Coche|Transporte|Carretera|Cuatro ruedas y volante
+Autobús|Transporte|Ciudad|Para en paradas
+Tren|Transporte|Vías|Va por raíles
+Avión|Transporte|Aire|Despega en una pista
+Barco|Transporte|Mar|Flota y navega
+Moto|Transporte|Casco|Dos ruedas con motor
+Patinete|Transporte|Ruedas|Te impulsas con un pie
+Metro|Transporte|Ciudad|Va bajo tierra
+Helicóptero|Transporte|Aire|Tiene hélices arriba
+Volcán|Naturaleza|Montaña|Echa lava
+Río|Naturaleza|Agua|Corre hasta el mar
+Bosque|Naturaleza|Árboles|Muchos pinos o robles juntos
+Desierto|Naturaleza|Calor|Dunas y mucha arena
+Isla|Naturaleza|Mar|Rodeada de agua
+Arcoíris|Naturaleza|Colores|Sale tras la lluvia con el sol
+Luna|Naturaleza|Noche|Cambia de fase
+Sol|Naturaleza|Día|Da luz y calor
+Nieve|Naturaleza|Invierno|Blanca y fría
+Tormenta|Naturaleza|Lluvia|Truenos y relámpagos
+Camiseta|Ropa|Verano|Prenda de manga corta
+Zapatillas|Ropa|Pies|Para correr o pasear
+Sombrero|Ropa|Cabeza|Protege del sol
+Bufanda|Ropa|Cuello|Abriga en invierno
+Chaqueta|Ropa|Abrigo|Tiene cremallera o botones
+Pantalones|Ropa|Piernas|Tienen bolsillos
+Calcetines|Ropa|Pies|Siempre pierdes uno
+Bañador|Ropa|Piscina|Se usa para nadar
+Ciclismo|Deporte|Bicicleta|Etapas y pelotón
+Atletismo|Deporte|Carrera|Pista, saltos y lanzamientos
+Voleibol|Deporte|Red|Se golpea el balón sin que toque el suelo
+Golf|Deporte|Hoyo|Palos y bola pequeña
+Boxeo|Deporte|Combate|Guantes y ring
+Esquí|Deporte|Nieve|Tablas en la montaña
+Ajedrez|Deporte|Tablero|Rey, reina y peones
+Pádel|Deporte|Pala|Se juega en pareja con paredes
+Balonmano|Deporte|Portería|Se lanza con la mano
+Policía|Profesión|Calle|Uniforme y placa
+Piloto|Profesión|Cabina|Conduce en las alturas
+Peluquero|Profesión|Pelo|Tijeras y espejo
+Cantante|Profesión|Voz|Sube a un escenario
+Futbolista|Profesión|Balón|Juega en un equipo
+Panadero|Profesión|Horno|Madruga para hacer pan
+Albañil|Profesión|Obra|Ladrillos y cemento
+Dentista|Profesión|Boca|Revisa los dientes
+Veterinario|Profesión|Animales|Cura mascotas
+Astronauta|Profesión|Espacio|Traje y cohete
+Carpintero|Profesión|Madera|Sierra y martillo
+Guitarra|Música|Cuerdas|Se rasguea
+Piano|Música|Teclas|Blancas y negras
+Batería|Música|Ritmo|Se toca con baquetas
+Concierto|Música|Escenario|Un artista y mucho público
+Cumpleaños|Fiesta|Tarta|Se sopla y se pide un deseo
+Boda|Fiesta|Novios|Anillos y banquete
+Halloween|Fiesta|Octubre|Calabazas y disfraces de miedo
+Reyes Magos|Fiesta|Enero|Cabalgata y regalos
+Semana Santa|Fiesta|Primavera|Procesiones y tronos
+Fuegos artificiales|Fiesta|Noche|Luces en el cielo
+Nochevieja|Fiesta|Diciembre|Se despide el año con campanadas`.split('\n').map(l=>{const[w,c,b,m]=l.split('|');return{w,c,b,m}});
 
 const $=document.getElementById('app'),LS=localStorage,g=i=>document.getElementById(i).value;
 let me=LS.imp_id||(LS.imp_id=Math.random().toString(36).slice(2,10)),room=null,code=null,unsub=null,off=0,reveal=false,S={scr:'home'},L=null,end=0,lock=0,adv='',early='',pk='';
@@ -207,6 +353,9 @@ setInterval(()=>{
   if(r<=0&&!lock){lock=1;A[S.scr==='ldebate'?'lvote':'lexp']()}}
 },250);
 
+const sd=document.getElementById('side');
+document.getElementById('tb').onclick=()=>sd.classList.toggle('open');
+document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText('https://hugo2021rosa-dotcom.github.io/Juegos/');e.target.textContent='¡Copiado!'}catch(x){e.target.textContent='Copia el enlace a mano'}setTimeout(()=>e.target.textContent='Copiar enlace',1800)};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()&&r.data().players[me])enter(ss);else LS.removeItem('imp_s')}).catch(()=>{});
