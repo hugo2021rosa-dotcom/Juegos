@@ -45,7 +45,7 @@ label{font-size:.85rem;opacity:.8}
 #side .pn img{width:100%;border-radius:12px;background:#fff;padding:8px}
 #side .pn a{color:var(--a);word-break:break-all;font-size:.85rem;display:block;margin:10px 0 4px}
 #side .pn .btn{padding:10px;margin:6px 0 0;font-size:.95rem}
-#side .tb{align-self:flex-start;width:42px;height:48px;border:2px solid #3b3f9a;border-left:0;border-radius:0 14px 14px 0;background:var(--c);color:#fff;font-size:1.2rem;padding:0}
+#side .tb,#adm .tb{align-self:flex-start;width:42px;height:48px;border:2px solid #3b3f9a;border-left:0;border-radius:0 14px 14px 0;background:var(--c);color:#fff;font-size:1.2rem;padding:0}
 #side .pn img{cursor:zoom-in}
 #zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px}
 #zoom.open{display:flex}
@@ -56,12 +56,17 @@ label{font-size:.85rem;opacity:.8}
 .cdn{font-size:6rem;font-weight:800}
 .rk{display:flex;gap:10px;align-items:center;background:#10143f;border-radius:12px;padding:12px;margin:6px 0;font-weight:700;border:2px solid transparent}
 .rk b{flex:1}.rk.me2{border-color:var(--a)}
+#adm{position:fixed;left:0;top:calc(env(safe-area-inset-top) + 68px);z-index:9;display:flex;transform:translateX(calc(-100% + 42px));transition:transform .3s}
+#adm.open{transform:none;z-index:11}
+#adm .pn{background:var(--c);border:2px solid #3b3f9a;border-left:0;border-radius:0 0 14px 0;padding:14px;width:250px}
+#adm .pn .btn{padding:11px;margin:7px 0;font-size:.95rem}
 </style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img id="qrimg" src="qr.png?v=3" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
+<div id="adm"><div class="pn" id="admpn"></div><button class="tb" id="atb" aria-label="Admin">⚙</button></div>
 <div id="zoom"><img src="qr.png?v=3" alt="QR grande"></div>
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,query,where,getDocs,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyDMtslHaS15gDwEnqLAE-8e7MhG07XbYEQ",authDomain:"juegos-c10fb.firebaseapp.com",projectId:"juegos-c10fb",storageBucket:"juegos-c10fb.firebasestorage.app",messagingSenderId:"588059142714",appId:"1:588059142714:web:dd5d4a9a3810e6fa4c6303"}));
 
 // Palabra | categoría (pista mala) | pista buena | pista muy buena
@@ -269,7 +274,7 @@ game:()=>`<button class="back" data-a="go" data-v="home">← Juegos</button><h2>
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
 local:()=>bk('game')+`<h2>1 móvil</h2>`+cfgForm()+`<button class="btn" data-a="lstart">Empezar</button>`,
-room:()=>{if(!room)return'<h2>Conectando…</h2>';const x=({lobby:vLobby,debate:vDebate,vote:vVote,result:vResult,end:vEnd})[room.state]();return x+`<button class="btn s" data-a="exit">Salir</button>`},
+room:()=>{if(!room)return'<h2>Conectando…</h2>';const ob=room.adm&&room.host===me&&['debate','vote','result'].includes(room.state);const x=ob?vObs():({lobby:vLobby,debate:vDebate,vote:vVote,result:vResult,end:vEnd})[room.state]();return x+`<button class="btn s" data-a="exit">Salir</button>`},
 lpass:()=>{const p=L.ps[L.i];return `<h2>Jugador ${L.i+1} de ${L.ps.length}</h2><div class="card role" data-a="rev">${reveal?rh(p.imp,L.w,L.hint):'👆 Toca para ver tu rol y tápalo después'}</div><button class="btn" data-a="lnext">${L.i+1<L.ps.length?'Ocultar y pasar el móvil':'Ocultar y empezar el debate'}</button>`},
 ldebate:()=>`<h2>Ronda ${L.r} · Debate</h2>${tm}<p class="c">Dad pistas por turnos sobre la palabra</p>${chips(L.ps,L.ps.map((_,i)=>i))}<button class="btn" data-a="lvote">Ir a votar</button>`,
 lvote:()=>`<h2>Votación</h2>${tm}${L.msg?`<div class="msg">${L.msg}</div>`:''}<p class="c">Votad en voz alta y tocad al elegido</p>${chips(L.ps,L.ps.map((_,i)=>i),i=>L.ps[i].out?'':`data-a="lpick" data-v="${i}"`,L.sel)}<button class="btn" data-a="lok" ${L.sel==null?'disabled':''}>Eliminar al elegido</button><button class="btn s" data-a="lexp">Empate</button>`,
@@ -280,7 +285,7 @@ const resultCard=l=>`<div class="card role"><div style="font-size:3rem">${l.tie?
 const endCard=(w,word,ps)=>`<div class="card role"><div style="font-size:3rem">${w==='impostores'?'😈':'🕵️'}</div><div class="big">Ganan los ${w}</div><p>La palabra era <b>${esc(word)}</b></p></div><div class="pl">${Object.keys(ps).map(i=>`<div class="chip" style="${ps[i].imp?'color:var(--r)':''}">${esc(ps[i].name)}<br><small>${ps[i].imp?'😈 impostor':'inocente'}</small></div>`).join('')}</div>`;
 
 function vLobby(){const ps=room.players,ids=Object.keys(ps),h=room.host===me,min=room.cfg.k*2+1;
-return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Jugadores ${ids.length}/${room.cfg.n} · ${room.cfg.k} impostor${room.cfg.k>1?'es':''}</p>${chips(ps,ids)}${h?`<button class="btn" data-a="start" ${ids.length<min?'disabled':''}>▶ Start</button>${ids.length<min?`<p class="c">Hacen falta al menos ${min} jugadores</p>`:''}`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
+return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Jugadores ${ids.length}/${room.cfg.n} · ${room.cfg.k} impostor${room.cfg.k>1?'es':''}</p>${chips(ps,ids)}${h?`<button class="btn" data-a="start" ${ids.length<min?'disabled':''}>▶ Start</button>${room.adm?'<button class="btn s" data-a="abot">+ Jugador de prueba</button>':''}${ids.length<min?`<p class="c">Hacen falta al menos ${min} jugadores</p>`:''}`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
 function vDebate(){const R=room,p=R.players[me];return `<h2>Ronda ${R.round} · Debate</h2>${tm}<div class="card role" data-a="rev">${reveal?rh(p.imp,R.word,R.hint):'👆 Toca para ver tu rol'}${p.out?'<p class="imp">Estás eliminado</p>':''}</div>${chips(R.players,Object.keys(R.players))}${skipB()}`}
 function vVote(){const R=room,ps=R.players,p=ps[me],my=R.votes[me];
 return `<h2>Votación</h2>${tm}${R.msg?`<div class="msg">${R.msg}</div>`:''}${chips(ps,Object.keys(ps),i=>!ps[i].out&&!p.out&&i!==me?`data-a="vote" data-v="${i}"`:'',my)}<p class="c">${p.out?'Estás eliminado: solo puedes mirar':my?'Voto enviado ✔ (puedes cambiarlo)':'Toca a quien quieras votar'}</p>${skipB()}`}
@@ -343,7 +348,7 @@ vote:v=>updateDoc(ref(),{['votes.'+me]:v}),
 skip:()=>updateDoc(ref(),{phaseEnd:now()-1}),
 again:()=>updateDoc(ref(),{state:'lobby'}),
 exit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();
- try{if(R.state==='lobby'||R.state==='end'){if(R.host===me)await deleteDoc(doc(db,'salas',c));else if(R.state==='lobby')await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}}catch(e){}},
+ try{if(R.host===me&&(R.state==='lobby'||R.state==='end'||R.adm))await deleteDoc(doc(db,'salas',c));else if(R.state==='lobby'&&R.host!==me)await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}catch(e){}},
 lstart:lStart,
 lnext:()=>{reveal=false;L.i++;if(L.i>=L.ps.length)lDebate();else render()},
 lvote:()=>{end=Date.now()+L.c.v*1000;L.sel=null;L.extra=false;L.msg='';go('lvote')},
@@ -360,6 +365,7 @@ setInterval(()=>{
   const R=room,r=(R.phaseEnd-now())/1000,k=R.state+R.round+R.phaseEnd;
   if(t)t.textContent=mmss(r);
   if(R.host===me){
+   if(R.adm&&R.state==='vote'&&botk!==k){botk=k;botVote(R)}
    if(R.state==='vote'&&r>1&&early!==k&&Object.keys(R.players).filter(i=>!R.players[i].out).every(i=>R.votes[i])){early=k;A.skip()}
    if(r<=0&&adv!==k){adv=k;advance()}}
  }else if(S.scr==='ldebate'||S.scr==='lvote'){
@@ -368,7 +374,7 @@ setInterval(()=>{
 },250);
 
 const sd=document.getElementById('side');
-document.getElementById('tb').onclick=()=>sd.classList.toggle('open');
+document.getElementById('tb').onclick=()=>{document.getElementById('adm').classList.remove('open');sd.classList.toggle('open')};
 document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText('https://hugo2021rosa-dotcom.github.io/Juegos/');e.target.textContent='¡Copiado!'}catch(x){e.target.textContent='Copia el enlace a mano'}setTimeout(()=>e.target.textContent='Copiar enlace',1800)};
 const zm=document.getElementById('zoom');
 document.getElementById('qrimg').onclick=()=>zm.classList.add('open');
@@ -399,15 +405,15 @@ const timeSel=()=>`<select id="t">${[30,45,60,90,120].map(s=>`<option value="${s
 const rk=l=>[...l].sort((a,b)=>(b.score||0)-(a.score||0)).map((p,i)=>`<div class="rk ${p.id===me?'me2':''}"><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'}</span><b>${esc(p.name)}</b><span>${p.score||0}</span></div>`).join('');
 const teams=()=>Object.entries(room.teams).map(([id,t])=>({id,...t}));
 const newCode=async()=>{let cd;do{cd=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('')}while((await getDoc(doc(db,'salas',cd))).exists());return cd};
-function turnStart(secs,on,fin){T={secs,score:0,w:nextWord(),cd:3,t0:Date.now(),on,fin,flash:'',lock:0};armed=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}go('mturn')}
-function hit(ok){if(!T||T.cd>0||T.lock)return;T.lock=1;if(ok){T.score++;T.on&&T.on(T.score)}T.flash=ok?'ok':'no';T.w=nextWord();render();setTimeout(()=>{if(T){T.flash='';T.lock=0;render()}},700)}
+function turnStart(secs,on,fin){T={secs,score:0,w:nextWord(),cd:3,t0:Date.now(),on,fin,flash:'',lock:0,log:[]};armed=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}go('mturn')}
+function hit(ok){if(!T||T.cd>0||T.lock)return;T.lock=1;if(ok){T.score++;T.on&&T.on(T.score)}T.log.push({w:T.w,ok:!!ok});T.flash=ok?'ok':'no';T.w=nextWord();render();setTimeout(()=>{if(T){T.flash='';T.lock=0;render()}},700)}
 addEventListener('devicemotion',e=>{if(!T||T.cd>0||T.flash||S.scr!=='mturn')return;const a=e.accelerationIncludingGravity;if(!a||a.z==null)return;const z=IOS?-a.z:a.z;if(!armed){if(Math.abs(z)<3)armed=true;return}if(z>6){armed=false;hit(1)}else if(z<-6){armed=false;hit(0)}});
 function enterM(cd){code=cd;S={scr:'mroom'};unsub&&unsub();unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();if(T&&S.scr==='mturn'&&['select','end','lobby'].includes(room.state)){T=null;go('mroom');return}if(S.scr==='mroom')render()});render()}
-async function mFin(score){const t=room.teams[me];go('mroom');await updateDoc(ref(),{state:'select',playing:'',curScore:0,lastTurn:{name:t.name,score},['teams.'+me+'.score']:(t.score||0)+score,['teams.'+me+'.round']:room.round})}
+async function mFin(score,log){const pid=room.playing,t=room.teams[pid];go('mroom');if(room.adm)return updateDoc(ref(),{state:'review',curScore:0,turn:{id:pid,name:t.name,words:log||[]}});await updateDoc(ref(),{state:'select',playing:'',curScore:0,lastTurn:{name:t.name,score},['teams.'+pid+'.score']:(t.score||0)+score,['teams.'+pid+'.round']:room.round})}
 const hostB=a=>room.host===me?`<button class="btn s" data-a="${a[0]}">${a[1]}</button>`:'';
-function mLobby(){const ts=teams(),h=room.host===me;return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Equipos ${ts.length}/${room.cfg.n} · ${room.cfg.t} s por turno</p><div class="pl">${ts.map(t=>`<div class="chip ${t.id===me?'me':''}">${esc(t.name)}${t.id===room.host?' 👑':''}</div>`).join('')}</div>${h?`<button class="btn" data-a="mstartgame" ${ts.length<2?'disabled':''}>▶ Start</button>`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
+function mLobby(){const ts=teams(),h=room.host===me;return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Equipos ${ts.length}/${room.cfg.n} · ${room.cfg.t} s por turno</p><div class="pl">${ts.map(t=>`<div class="chip ${t.id===me?'me':''}">${esc(t.name)}${t.id===room.host?' 👑':''}</div>`).join('')}</div>${h?`<button class="btn" data-a="mstartgame" ${ts.length<2?'disabled':''}>▶ Start</button>${room.adm?'<button class="btn s" data-a="mbot">+ Equipo de prueba</button>':''}`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
 function mSelect(){const ts=teams(),h=room.host===me,l=room.lastTurn;return `<h2>Ronda ${room.round}</h2>${l?`<div class="msg">${esc(l.name)} ha acertado ${l.score} palabra${l.score==1?'':'s'}</div>`:''}<h2>🏆 Clasificación</h2>${rk(ts)}${h?`<p class="c">Elige quién juega ahora</p>${ts.map(t=>`<button class="btn ${t.round===room.round?'s':''}" data-a="mpick" data-v="${t.id}">${t.round===room.round?'✔ ':''}${esc(t.name)}</button>`).join('')}<button class="btn s" data-a="mnewround">Nueva ronda</button><button class="btn s" data-a="mfinish">Terminar y ver clasificación final</button>`:'<p class="c">El creador elige qué equipo juega…</p>'}`}
-function mReady(){const t=room.teams[room.playing];return (room.playing===me?`<div class="card role"><div class="big">¡Te toca!</div><p>Ponte el móvil en la frente con la pantalla hacia tu equipo. Inclina hacia abajo para pasar y hacia arriba para acertar.</p></div><button class="btn" data-a="mstart">▶ Empezar</button>`:`<h2>${esc(t.name)} se prepara…</h2>`)+hostB(['mskip','Cancelar turno'])}
+function mReady(){const t=room.teams[room.playing];return ((room.playing===me||(room.adm&&room.host===me&&room.teams[room.playing].bot))?`<div class="card role"><div class="big">¡Te toca!</div><p>Ponte el móvil en la frente con la pantalla hacia tu equipo. Inclina hacia abajo para pasar y hacia arriba para acertar.</p></div><button class="btn" data-a="mstart">▶ Empezar</button>`:`<h2>${esc(t.name)} se prepara…</h2>`)+hostB(['mskip','Cancelar turno'])}
 function mPlay(){const t=room.teams[room.playing];return `<h2>🎭 ${esc(t.name)} está jugando</h2>${tm}<div class="big c">${room.curScore||0}</div><p class="c">palabras acertadas</p>`+hostB(['mskip','Cancelar turno'])}
 function mEnd(){return `<h2>🏆 Clasificación final</h2>${rk(teams())}`+hostB(['mback','Seguir jugando'])}
 Object.assign(V,{
@@ -420,7 +426,7 @@ mrank:()=>`<h2>🏆 Clasificación · Ronda ${M.r}</h2>${rk(M.ps)}<button class=
 mturn:()=>{if(!T)return'';if(T.cd>0)return `<div class="mt"><p>Ponte el móvil en la frente</p><div class="cdn">${T.cd}</div></div>`;return `<div class="mt ${T.flash}">${T.flash?`<div class="mw">${T.flash==='ok'?'✔ ¡Acertada!':'⏭ Pasamos'}</div>`:`<div class="time" id="tm"></div><div class="mw">${esc(T.w)}</div>`}<p>Aciertos: <b>${T.score}</b></p></div><div style="display:flex;gap:10px"><button class="btn s" data-a="mno">⬇ Pasar</button><button class="btn" data-a="mok">⬆ Acierto</button></div>`},
 mmulti:()=>bk('mgame')+`<h2>Crear partida</h2><label>Nombre de tu equipo</label><input id="nm" maxlength="14"><label>Número de equipos</label><input id="n" type="number" min="2" max="20" value="4"><label>Tiempo por turno</label>${timeSel()}<button class="btn" data-a="mcreate">Crear sala</button>`,
 mjoin:()=>bk('mgame')+`<h2>Unirse a partida</h2><label>Nombre de tu equipo</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="mjoinok">Entrar</button>`,
-mroom:()=>{if(!room)return'<h2>Conectando…</h2>';return ({lobby:mLobby,select:mSelect,ready:mReady,play:mPlay,end:mEnd})[room.state]()+'<button class="btn s" data-a="mexit">Salir</button>'}
+mroom:()=>{if(!room)return'<h2>Conectando…</h2>';return ({lobby:mLobby,select:mSelect,ready:mReady,play:mPlay,review:mReview,end:mEnd})[room.state]()+'<button class="btn s" data-a="mexit">Salir</button>'}
 });
 Object.assign(A,{
 mnames:()=>{M={n:+g('n'),t:+g('t')};go('mnames')},
@@ -438,14 +444,52 @@ mnewround:()=>updateDoc(ref(),{round:room.round+1,lastTurn:null}),
 mfinish:()=>updateDoc(ref(),{state:'end'}),
 mback:()=>updateDoc(ref(),{state:'select'}),
 mstart:async()=>{await askMotion();updateDoc(ref(),{state:'play',curScore:0,phaseEnd:now()+(3+room.cfg.t)*1000});turnStart(room.cfg.t,s=>updateDoc(ref(),{curScore:s}),mFin)},
-mexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;T=null;leave();try{if(R.state==='lobby'||R.state==='end'){if(R.host===me)await deleteDoc(doc(db,'salas',c));else await updateDoc(doc(db,'salas',c),{['teams.'+me]:deleteField()})}}catch(e){}}
+mexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;T=null;leave();try{if(R.host===me&&(R.state==='lobby'||R.state==='end'||R.adm))await deleteDoc(doc(db,'salas',c));else if((R.state==='lobby'||R.state==='end')&&R.host!==me)await updateDoc(doc(db,'salas',c),{['teams.'+me]:deleteField()})}catch(e){}}
 });
 setInterval(()=>{
  if(T&&S.scr==='mturn'){const e=(Date.now()-T.t0)/1000,cd=e<3?3-Math.floor(e):0;if(cd!==T.cd){T.cd=cd;render()}
-  if(cd===0){const r=T.secs-(e-3),t=document.getElementById('tm');if(t)t.textContent=mmss(r);if(r<=0){const f=T.fin,sc=T.score;T=null;f(sc)}}}
+  if(cd===0){const r=T.secs-(e-3),t=document.getElementById('tm');if(t)t.textContent=mmss(r);if(r<=0){const f=T.fin,sc=T.score,lg=T.log;T=null;f(sc,lg)}}}
  else if(S.scr==='mroom'&&room&&room.state==='play'){const t=document.getElementById('tm');if(t)t.textContent=mmss((room.phaseEnd-now())/1000)}
 },200);
+// ===== Modo admin y limpieza =====
+let botk='',admMode='',admH='';
+async function cleanup(all){try{const lim=all?Date.now()+1e9:Date.now()-8*3600*1000;let n=0;
+ for(const d of (await getDocs(query(collection(db,'salas'),where('created','<',lim)))).docs){await deleteDoc(d.ref);n++}
+ if(!all)for(const d of (await getDocs(query(collection(db,'_t'),where('t','<',new Date(lim))))).docs)await deleteDoc(d.ref);
+ return n}catch(e){return -1}}
+ready.then(()=>cleanup(false));
+function botVote(R){const ps=R.players,al=Object.keys(ps).filter(i=>!ps[i].out),u={};al.filter(i=>ps[i].bot).forEach(b=>{const o=al.filter(i=>i!==b);u['votes.'+b]=o[rnd(o.length)]});if(Object.keys(u).length)updateDoc(ref(),u)}
+function vObs(){const R=room,ps=R.players,ids=Object.keys(ps),cnt={};Object.values(R.votes||{}).forEach(t=>cnt[t]=(cnt[t]||0)+1);
+ const st={debate:'Debate',vote:'Votación',result:'Resultado'}[R.state];
+ return `<h2>👁 Admin · Ronda ${R.round} · ${st}</h2>${tm}<div class="card c">Palabra: <b>${esc(R.word)}</b><br>Pista: <b>${esc(R.hint||'—')}</b></div><div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':'alive'}">${esc(ps[i].name)}${ps[i].bot?' 🤖':''}<br><small>${ps[i].imp?'😈 impostor':'inocente'}${R.state==='vote'?' · votos '+(cnt[i]||0):''}</small></div>`).join('')}</div>${R.state==='result'?resultCard(R.last):''}${skipB()}`}
+function mReview(){const tr=room.turn;if(!tr)return'';const h=room.host===me,n=tr.words.filter(x=>x.ok).length;
+ return h?`<h2>Revisar · ${esc(tr.name)}</h2><p class="c">Toca una palabra para cambiarla entre acertada y fallada</p>${tr.words.map((x,i)=>`<button class="btn" style="${x.ok?'background:#167a4a':'background:#b3182b'}" data-a="mtog" data-v="${i}">${x.ok?'✔':'✘'} ${esc(x.w)}</button>`).join('')||'<p class="c">No hubo palabras</p>'}<div class="time">${n}</div><p class="c">aciertos</p><button class="btn" data-a="mconfirm">Confirmar y seguir</button>`:`<h2>El admin está revisando las palabras de ${esc(tr.name)}…</h2>`}
+Object.assign(V,{
+aimp:()=>bk('home')+`<h2>👁 Sala Impostor (admin)</h2><p class="c">No participas: solo creas y manejas.</p>`+cfgForm()+`<button class="btn" data-a="acreateI">Crear sala</button>`,
+amim:()=>bk('home')+`<h2>👁 Sala Adivina (admin)</h2><p class="c">No participas: solo creas y manejas.</p><label>Número de equipos</label><input id="n" type="number" min="2" max="20" value="4"><label>Tiempo por turno</label>${timeSel()}<button class="btn" data-a="acreateM">Crear sala</button>`
+});
+const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('juegos:'+x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const admEl=document.getElementById('adm'),admPn=document.getElementById('admpn');
+function admDraw(){admPn.innerHTML=admMode==='ok'?`<b>⚙ Modo admin</b><button class="btn" data-a="aimpgo">🕵️ Crear sala Impostor</button><button class="btn" data-a="amimgo">🎭 Crear sala Adivina</button><button class="btn s" data-a="aclean">🧹 Borrar salas de más de 8 h</button><button class="btn s" data-a="acleanall">🗑 Borrar todas las salas</button><button class="btn s" data-a="alogout">Cerrar sesión</button><p style="font-size:.8rem;opacity:.7">Las salas de más de 8 h se borran solas al abrir la app.</p><div id="amsg" class="c"></div>`:admMode==='set'?`<b>Crea tu contraseña de admin</b><input id="apw" type="password" placeholder="Contraseña (mín. 4)"><button class="btn" data-a="aset">Guardar y entrar</button>`:admMode==='lock'?`<b>Modo admin</b><input id="apw" type="password" placeholder="Contraseña"><button class="btn" data-a="alogin">Entrar</button>`:'<p class="c">Cargando…</p>'}
+document.getElementById('atb').onclick=async()=>{const o=!admEl.classList.contains('open');sd.classList.remove('open');admEl.classList.toggle('open',o);if(!o)return;admMode='';admDraw();try{const r=await getDoc(doc(db,'_t','_admin'));admH=r.exists()?r.data().h:'';admMode=!admH?'set':(LS.imp_adm===admH?'ok':'lock')}catch(e){admMode='lock'}admDraw()};
+admEl.onclick=e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)};
+const amsg=t=>{const m=document.getElementById('amsg');if(m)m.textContent=t};
+Object.assign(A,{
+aset:async()=>{const p=g('apw');if(p.length<4)return alert('Mínimo 4 caracteres');const h=await sha(p);await setDoc(doc(db,'_t','_admin'),{h});LS.imp_adm=admH=h;admMode='ok';admDraw()},
+alogin:async()=>{const h=await sha(g('apw'));if(h!==admH)return alert('Contraseña incorrecta');LS.imp_adm=h;admMode='ok';admDraw()},
+alogout:()=>{LS.removeItem('imp_adm');admMode='lock';admDraw()},
+aimpgo:()=>{admEl.classList.remove('open');go('aimp')},
+amimgo:()=>{admEl.classList.remove('open');go('amim')},
+aclean:async()=>{amsg('Limpiando…');const n=await cleanup(false);amsg(n<0?'Error al limpiar':n+' sala(s) borradas')},
+acleanall:async()=>{if(!confirm('¿Borrar TODAS las salas? Se cerrarán las partidas en curso.'))return;amsg('Borrando…');const n=await cleanup(true);amsg(n<0?'Error al borrar':n+' sala(s) borradas')},
+acreateI:async()=>{const c=cfg();if(!okc(c))return;await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'impostor',adm:true,host:me,cfg:c,state:'lobby',players:{},created:Date.now()});LS.imp_s=cd;enter(cd)},
+acreateM:async()=>{const n=+g('n'),t=+g('t');if(n<2||n>20)return alert('Entre 2 y 20 equipos');await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'mimica',adm:true,host:me,cfg:{n,t},state:'lobby',round:1,playing:'',curScore:0,lastTurn:null,teams:{},created:Date.now()});LS.imp_s=cd;enterM(cd)},
+abot:()=>{const ps=room.players,ids=Object.keys(ps);if(ids.length>=room.cfg.n)return alert('Sala llena');const n=ids.filter(i=>ps[i].bot).length+1;updateDoc(ref(),{['players.bot'+Date.now().toString(36)]:{name:'Prueba '+n,bot:true}})},
+mbot:()=>{const ts=room.teams,ids=Object.keys(ts);if(ids.length>=room.cfg.n)return alert('Sala llena');const n=ids.filter(i=>ts[i].bot).length+1;updateDoc(ref(),{['teams.bot'+Date.now().toString(36)]:{name:'Prueba '+n,score:0,round:0,bot:true}})},
+mtog:v=>updateDoc(ref(),{'turn.words':room.turn.words.map((x,i)=>i==+v?{...x,ok:!x.ok}:x)}),
+mconfirm:()=>{const tr=room.turn,n=tr.words.filter(x=>x.ok).length,t=room.teams[tr.id];updateDoc(ref(),{state:'select',playing:'',turn:null,lastTurn:{name:tr.name,score:n},['teams.'+tr.id+'.score']:(t.score||0)+n,['teams.'+tr.id+'.round']:room.round})}
+});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
-const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if(d.teams&&d.teams[me])enterM(ss);else LS.removeItem('imp_s')}else if(d.players&&d.players[me])enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
 </script></body></html>
