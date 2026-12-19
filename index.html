@@ -2,7 +2,9 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1030">
-<title>Impostor</title>
+<title>Juegos</title>
+<meta name="application-name" content="Juegos">
+<meta name="apple-mobile-web-app-title" content="Juegos">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -48,6 +50,12 @@ label{font-size:.85rem;opacity:.8}
 #zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px}
 #zoom.open{display:flex}
 #zoom img{width:min(92vw,80vh);background:#fff;padding:12px;border-radius:16px}
+.mt{text-align:center;padding:30px 10px;border-radius:24px;margin:12px 0;min-height:58vh;display:flex;flex-direction:column;justify-content:center;background:var(--c)}
+.mt.ok{background:#167a4a}.mt.no{background:#b3182b}
+.mw{font-size:clamp(2rem,11vw,3.4rem);font-weight:800;word-break:break-word;margin:14px 0}
+.cdn{font-size:6rem;font-weight:800}
+.rk{display:flex;gap:10px;align-items:center;background:#10143f;border-radius:12px;padding:12px;margin:6px 0;font-weight:700;border:2px solid transparent}
+.rk b{flex:1}.rk.me2{border-color:var(--a)}
 </style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img id="qrimg" src="qr.png?v=3" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
 <div id="zoom"><img src="qr.png?v=3" alt="QR grande"></div>
 <div id="app"></div>
@@ -256,7 +264,7 @@ const cfgForm=()=>`<label>Número de jugadores</label><input id="n" type="number
 const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
 
 const V={
-home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div></div>`,
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div></div>`,
 game:()=>`<button class="back" data-a="go" data-v="home">← Juegos</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
@@ -288,12 +296,12 @@ function leave(){unsub&&unsub();unsub=room=code=null;LS.removeItem('imp_s');go('
 async function create(){
  const name=g('nm').trim(),c=cfg();if(!name)return alert('Pon tu nombre');if(!okc(c))return;
  await ready;let cd;do{cd=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('')}while((await getDoc(doc(db,'salas',cd))).exists());
- await setDoc(doc(db,'salas',cd),{host:me,cfg:c,state:'lobby',players:{[me]:{name}},created:Date.now()});
+ await setDoc(doc(db,'salas',cd),{game:'impostor',host:me,cfg:c,state:'lobby',players:{[me]:{name}},created:Date.now()});
  LS.imp_s=cd;enter(cd)}
 async function join(){
  const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');
  const r=await getDoc(doc(db,'salas',cd));if(!r.exists())return alert('Sala no encontrada');
- const d=r.data(),ps=d.players;
+ const d=r.data(),ps=d.players;if((d.game||'impostor')!=='impostor')return alert('Esa sala es de otro juego');
  if(!ps[me]){
   if(d.state!=='lobby')return alert('La partida ya ha empezado');
   if(Object.keys(ps).length>=d.cfg.n)return alert('La sala está llena');
@@ -365,7 +373,79 @@ document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.wr
 const zm=document.getElementById('zoom');
 document.getElementById('qrimg').onclick=()=>zm.classList.add('open');
 zm.onclick=()=>zm.classList.remove('open');
+// ===== Adivina la palabra (mímica) =====
+const MW=[...new Set([...WORDS.map(x=>x.w),...`Correr,Saltar,Nadar,Bailar,Cantar,Dormir,Comer,Beber,Llorar,Reír,Gritar,Susurrar,Escribir,Leer,Dibujar,Pintar,Cocinar,Limpiar,Barrer,Fregar,Planchar,Lavar,Secar,Peinar,Afeitar,Maquillar,Vestirse,Escalar,Volar,Conducir,Pedalear,Remar,Pescar,Cazar,Cavar,Plantar,Regar,Cortar,Serrar,Clavar,Atornillar,Taladrar,Pegar,Lanzar,Atrapar,Patear,Golpear,Empujar,Tirar,Levantar,Cargar,Arrastrar,Abrir,Cerrar,Llamar,Escuchar,Mirar,Oler,Saborear,Estornudar,Toser,Bostezar,Roncar,Soñar,Pensar,Esconderse,Buscar,Encontrar,Perder,Ganar,Pelear,Abrazar,Besar,Saludar,Aplaudir,Silbar,Guiñar,Sonreír,Enfadarse,Asustarse,Sorprenderse,Aburrirse,Sudar,Temblar,Caminar,Gatear,Tropezar,Resbalar,Caer,Sentarse,Arrodillarse,Agacharse,Estirarse,Meditar,Rezar,Regalar,Comprar,Vender,Pagar,Contar,Medir,Pesar,Estudiar,Enseñar,Aprender,Ir de compras,Hacer la cama,Ver la tele,Sacar al perro,Hacer una foto,Tocar el timbre,Montar a caballo,Hacer cola,Pelar patatas,Poner la mesa,Cortar el pelo,Atarse los cordones,Lavarse los dientes,Hablar por teléfono,Hacer un pastel,Hacer surf,Tender la ropa,Fregar los platos,Sacar la basura,Cruzar la calle,Pedir un taxi,Subir una escalera,Abrir un regalo,Soplar las velas,Pasear al perro,Coser,Tejer,Pintarse las uñas,Ponerse crema,Cepillar el pelo,Hacer pompas de jabón,Jugar al escondite,Echar una siesta,Hacer cosquillas,Montar una tienda,Encender una hoguera,Pescar un pez,
+Ardilla,Avestruz,Ballena,Búfalo,Burro,Camaleón,Camello,Canguro,Cangrejo,Caracol,Chimpancé,Ciervo,Cigüeña,Cisne,Cobra,Colibrí,Cucaracha,Erizo,Escorpión,Flamenco,Foca,Gallina,Gallo,Gaviota,Gorila,Gusano,Hámster,Hipopótamo,Hormiga,Hiena,Iguana,Koala,Langosta,Lechuza,Leopardo,Libélula,Llama,Loro,Mosca,Mosquito,Murciélago,Nutria,Oveja,Pájaro carpintero,Pantera,Pato,Pavo,Pavo real,Pelícano,Periquito,Pez,Pez payaso,Pollito,Rana,Rata,Ratón,Rinoceronte,Salamandra,Saltamontes,Sapo,Toro,Tucán,Urraca,Yegua,Araña,Medusa,Estrella de mar,Caballito de mar,Mapache,Panda,Lince,Puma,Jabalí,Cabra,Cordero,Buitre,Halcón,Paloma,Golondrina,Canario,Gamba,Almeja,Calamar,Orca,Morsa,Dinosaurio,Dragón,Unicornio,Oso polar,Lobo marino,Ñu,Alpaca,Castor,Mariquita,Luciérnaga,Avispa,Pulga,Garrapata,Topo,Perezoso,Armadillo,Tapir,Suricata,Lagarto,Gecko,Tiburón martillo,Raya,Anguila,Trucha,Salmón,Bacalao,Pingüino emperador,Flamenco rosa,
+Arroz,Lentejas,Garbanzos,Huevo frito,Bocadillo,Perrito caliente,Kebab,Tacos,Nachos,Pasta,Espaguetis,Lasaña,Pollo asado,Filete,Salchicha,Chorizo,Bacon,Pescado,Atún,Sardina,Calamares,Queso,Yogur,Mantequilla,Leche,Cereales,Tostada,Mermelada,Miel,Galleta,Magdalena,Donut,Cruasán,Natillas,Flan,Gelatina,Caramelo,Chicle,Piruleta,Algodón de azúcar,Gominola,Turrón,Polvorón,Roscón,Patatas fritas,Kétchup,Mayonesa,Mostaza,Aceite,Vinagre,Sal,Azúcar,Pimienta,Ajo,Cebolla,Tomate,Pimiento,Zanahoria,Lechuga,Pepino,Calabacín,Berenjena,Champiñón,Maíz,Guisantes,Judías verdes,Brócoli,Coliflor,Espinacas,Limón,Pera,Melocotón,Piña,Mango,Kiwi,Cereza,Melón,Coco,Aguacate,Granada,Higo,Mandarina,Refresco,Agua,Cerveza,Vino,Té,Batido,Limonada,Cacahuetes,Pipas,Aceitunas,Empanada,Bizcocho,Sorbete,Tortita,Gofre,Crepe,Hot dog,Pan de ajo,Fideos,Albóndigas,Cocido,Fabada,Pulpo,Mejillones,Ostras,Caviar,Mortadela,Salchichón,Queso fundido,Fondue,Barbacoa,Brocheta,Tarta de queso,Pastel de chocolate,Café con leche,Chocolate caliente,
+Abogado,Actor,Arquitecto,Artista,Bailarín,Camarero,Cartero,Cirujano,Conductor,Detective,Electricista,Enfermero,Escritor,Fontanero,Fotógrafo,Granjero,Guardia,Ingeniero,Jardinero,Juez,Ladrón,Mago,Mecánico,Mimo,Minero,Modelo,Payaso,Pescador,Pintor,Pirata,Presentador,Programador,Repartidor,Salvavidas,Soldado,Taxista,Torero,Vaquero,Vendedor,Zapatero,Domador,Acróbata,Escultor,Bibliotecario,Pastelero,Carnicero,Barrendero,Camionero,Cajero,Azafata,Marinero,Capitán,Rey,Reina,Princesa,Caballero,Profesor de gimnasia,Entrenador,Árbitro,Periodista,Cámara de televisión,Director de cine,Científico,Astrónomo,Buceador,Paracaidista,Domador de leones,Tatuador,Cerrajero,Pintor de paredes,Peluquera,Costurera,Limpiador de ventanas,
+Alfombra,Almohada,Armario,Ascensor,Aspiradora,Balcón,Bañera,Batidora,Bombilla,Botella,Caja,Calculadora,Calendario,Candado,Cepillo de dientes,Cerradura,Cinturón,Cojín,Colador,Cortina,Cubo,Cuerda,Destornillador,Enchufe,Escalera,Estufa,Fregona,Grifo,Hacha,Horno,Imán,Jabón,Jarrón,Lavabo,Linterna,Martillo,Mando a distancia,Manta,Mechero,Mesilla,Microscopio,Moneda,Olla,Pala,Peine,Pegamento,Percha,Pinza,Pistola de agua,Plancha,Puerta,Radio,Regadera,Rotulador,Sartén,Secador de pelo,Servilleta,Sombrilla,Taladro,Taza,Teléfono,Termómetro,Tostadora,Toalla,Vaso,Ventana,Ventilador,Vela,Esponja,Cuaderno,Goma de borrar,Regla,Sacapuntas,Pizarra,Grapadora,Clip,Carpeta,Diccionario,Mapa,Brújula,Prismáticos,Tienda de campaña,Saco de dormir,Hamaca,Silla de ruedas,Muletas,Escayola,Venda,Tirita,Jeringuilla,Mascarilla,Gafas de sol,Anillo,Collar,Pulsera,Pendientes,Corona,Espada,Escudo,Arco y flecha,Tesoro,Cofre,Bola de cristal,Escoba de bruja,Tetera,Cafetera,Exprimidor,Abrelatas,Sacacorchos,Rallador,Rodillo,Cazo,Cuchara de madera,Tabla de cortar,Bandeja,Jarra,Copa,Plato,Cubiertos,Mantel,Cesta,Maletín,Bolso,Paraguas de playa,Flotador,Aletas,Gafas de buceo,Tabla de surf,Cometa,Peonza,Yo-yo,Muñeca,Peluche,Lego,Pelota de playa,Columpio,Tobogán,Cubo y pala,Castillo de arena,Hucha,Billete,Tarjeta,Sobre,Sello,Buzón,Periódico,Revista,Cómic,Póster,Marco de fotos,Álbum,Cuadro,Estatua,Fuente,Farola,Banco del parque,Papelera,Contenedor,Semáforo,Señal de tráfico,Casco,Chaleco,Guantes de boxeo,Pesas,Comba,Balón,Raqueta,Red,Portería,Cañas de pescar,Anzuelo,Red de pesca,
+Abrigo,Botas,Chanclas,Corbata,Falda,Guantes,Gorro,Jersey,Pijama,Sandalias,Traje,Vestido,Vaqueros,Zapatos,Disfraz,Delantal,Bata,Capa,Gabardina,Chándal,Tutú,Peluca,Antifaz,Pañuelo,Tirantes,Paraguas de bolsillo,
+Cárcel,Granja,Circo,Discoteca,Gasolinera,Ayuntamiento,Banco,Teatro,Parque de atracciones,Campo de fútbol,Cementerio,Cueva,Faro,Granero,Isla desierta,Mercado,Muralla,Oficina,Pirámide,Puente,Rascacielos,Selva,Taller,Tienda,Torre,Túnel,Universidad,Polo Norte,Cohete,Estación espacial,Peluquería,Carnicería,Pescadería,Librería,Juguetería,Cafetería,Heladería,Tren de la bruja,Casa encantada,Laberinto,Acuario,Planetario,Observatorio,Biblioteca pública,Cabina de teléfono,Cajero automático,Lavandería,Ferretería,
+Ping pong,Rugby,Béisbol,Hockey,Surf,Skate,Patinaje,Gimnasia,Yoga,Karate,Judo,Esgrima,Tiro con arco,Equitación,Escalada,Senderismo,Maratón,Salto de altura,Salto con pértiga,Lanzamiento de jabalina,Buceo,Waterpolo,Parkour,Dardos,Billar,Bolos,Parchís,Dominó,Cartas,Póker,Puzle,Comba,Rayuela,Pilla pilla,Tres en raya,Piragüismo,Windsurf,Snowboard,Patinaje sobre hielo,Curling,Remo,Vela,Triatlón,Pesas,Taekwondo,Lucha libre,Gol,Penalti,Saque de esquina,Mate,Triple,
+Ambulancia,Camión,Tractor,Taxi,Tranvía,Globo aerostático,Submarino,Ovni,Velero,Canoa,Furgoneta,Grúa,Excavadora,Camión de bomberos,Teleférico,Trineo,Caravana,Autocar,Moto de agua,Hidroavión,Avioneta,Cohete espacial,Carroza,Triciclo,Segway,Coche de choque,Ferry,Crucero,Gondola,Rickshaw,
+Cascada,Lago,Océano,Pradera,Tornado,Huracán,Terremoto,Niebla,Granizo,Relámpago,Trueno,Estrella,Planeta,Cometa del espacio,Eclipse,Galaxia,Flor,Rosa,Girasol,Cactus,Palmera,Seta,Hoja,Rama,Raíz,Piedra,Arrecife,Coral,Iceberg,Glaciar,Arena,Ola,Marea,Dunas,Oasis,Géiser,Aurora boreal,Estrella fugaz,Agujero negro,Meteorito,Nube,Viento,Charco,Barro,Fuego,Humo,
+Dedo,Mano,Pie,Rodilla,Codo,Hombro,Cabeza,Pelo,Barba,Bigote,Lengua,Diente,Nariz,Oreja,Ojo,Cuello,Espalda,Estómago,Corazón,Cerebro,Músculo,Ceja,Pestañas,Uña,Ombligo,
+Trompeta,Violín,Flauta,Tambor,Saxofón,Acordeón,Arpa,Pandereta,Castañuelas,Micrófono,Orquesta,Coro,DJ,Karaoke,Baile,Flamenco,Vals,Tango,Rock,Rap,Ópera,Bajo,Trombón,Gaita,Ukelele,Xilófono,Harmónica,Director de orquesta,
+Bruja,Fantasma,Vampiro,Zombi,Momia,Hada,Duende,Gigante,Sirena,Robot,Extraterrestre,Superhéroe,Ninja,Caballero medieval,Esqueleto,Monstruo,Lobo feroz,Caperucita,Cenicienta,Pinocho,Peter Pan,Papá Noel,Ratoncito Pérez,Cupido,Genio de la lámpara,Sherlock Holmes,Drácula,Frankenstein,Tarzán,Robin Hood,Don Quijote,Cleopatra,Cristóbal Colón,Einstein,Blancanieves,Aladino,Hércules,Zeus,Gnomo,Troll,Ogro,Minotauro,Centauro,Yeti,Bigfoot,Sirenita,
+Wifi,Selfie,Videojuego,Mando de consola,Cargador,Altavoz,Impresora,Ratón de ordenador,Teclado,Pantalla,Dron,Videollamada,Emoji,Redes sociales,Alarma,Reloj inteligente,Realidad virtual,Coche eléctrico,Patinete eléctrico,Ordenador portátil,Tableta,Código QR,Contraseña,Pendrive,Satélite,Antena,Auriculares inalámbricos,Cámara de seguridad,Robot aspirador,Impresora 3D,
+Examen,Deberes,Recreo,Excursión,Graduación,Bautizo,Vacaciones,Cita,Entrevista,Mudanza,Atasco,Cola,Paso de cebra,Multa,Cumpleaños sorpresa,Luna de miel,Primera cita,Día de lluvia,Fin de semana,Resaca,Insomnio,Pesadilla,Carrera de sacos,Guerra de agua,Guerra de almohadas,Pelea de gatos,Atasco de tráfico,Cola del cine,Fiesta sorpresa,Barbacoa familiar,
+Titanic,Tiburón,El Rey León,Toy Story,Harry Potter,Star Wars,Piratas del Caribe,Juego de tronos,Los Simpson,Mickey Mouse,Superman,Batman,Spiderman,Shrek,Buscando a Nemo,Frozen,Matrix,Indiana Jones,Jurassic Park,Terminator,Gladiador,Avatar,Los Vengadores,Mario Bros,Pac-Man,Tetris,Minecraft,Pokémon,Sonic,Zelda,
+Abanico,Paella gigante,Siesta,Sombrero mexicano,Castillo de naipes,Toro de Osborne,Gazpacho andaluz,Feria de abril,Tablao flamenco,Verbena,Procesión,Peineta,Mantilla,Guitarra española,Botijo,Porrón,Jamonero,Bota de vino,Tamborilero,Capea,Cabalgata,Carroza de feria,Caseta,Farolillos,Churrería,Noria,Tren fantasma,Algodón dulce,Tiro al blanco,Pescar patitos,
+`.split(',').map(x=>x.trim()).filter(Boolean)])];
+let T=null,M={},mw=[],armed=false;const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const nextWord=()=>{if(!mw.length)mw=shuf(MW);return mw.pop()};
+const askMotion=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}};
+const timeSel=()=>`<select id="t">${[30,45,60,90,120].map(s=>`<option value="${s}" ${s==60?'selected':''}>${s} s</option>`).join('')}</select>`;
+const rk=l=>[...l].sort((a,b)=>(b.score||0)-(a.score||0)).map((p,i)=>`<div class="rk ${p.id===me?'me2':''}"><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'}</span><b>${esc(p.name)}</b><span>${p.score||0}</span></div>`).join('');
+const teams=()=>Object.entries(room.teams).map(([id,t])=>({id,...t}));
+const newCode=async()=>{let cd;do{cd=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('')}while((await getDoc(doc(db,'salas',cd))).exists());return cd};
+function turnStart(secs,on,fin){T={secs,score:0,w:nextWord(),cd:3,t0:Date.now(),on,fin,flash:'',lock:0};armed=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}go('mturn')}
+function hit(ok){if(!T||T.cd>0||T.lock)return;T.lock=1;if(ok){T.score++;T.on&&T.on(T.score)}T.flash=ok?'ok':'no';T.w=nextWord();render();setTimeout(()=>{if(T){T.flash='';T.lock=0;render()}},700)}
+addEventListener('devicemotion',e=>{if(!T||T.cd>0||T.flash||S.scr!=='mturn')return;const a=e.accelerationIncludingGravity;if(!a||a.z==null)return;const z=IOS?-a.z:a.z;if(!armed){if(Math.abs(z)<3)armed=true;return}if(z>6){armed=false;hit(1)}else if(z<-6){armed=false;hit(0)}});
+function enterM(cd){code=cd;S={scr:'mroom'};unsub&&unsub();unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();if(T&&S.scr==='mturn'&&['select','end','lobby'].includes(room.state)){T=null;go('mroom');return}if(S.scr==='mroom')render()});render()}
+async function mFin(score){const t=room.teams[me];go('mroom');await updateDoc(ref(),{state:'select',playing:'',curScore:0,lastTurn:{name:t.name,score},['teams.'+me+'.score']:(t.score||0)+score,['teams.'+me+'.round']:room.round})}
+const hostB=a=>room.host===me?`<button class="btn s" data-a="${a[0]}">${a[1]}</button>`:'';
+function mLobby(){const ts=teams(),h=room.host===me;return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Equipos ${ts.length}/${room.cfg.n} · ${room.cfg.t} s por turno</p><div class="pl">${ts.map(t=>`<div class="chip ${t.id===me?'me':''}">${esc(t.name)}${t.id===room.host?' 👑':''}</div>`).join('')}</div>${h?`<button class="btn" data-a="mstartgame" ${ts.length<2?'disabled':''}>▶ Start</button>`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
+function mSelect(){const ts=teams(),h=room.host===me,l=room.lastTurn;return `<h2>Ronda ${room.round}</h2>${l?`<div class="msg">${esc(l.name)} ha acertado ${l.score} palabra${l.score==1?'':'s'}</div>`:''}<h2>🏆 Clasificación</h2>${rk(ts)}${h?`<p class="c">Elige quién juega ahora</p>${ts.map(t=>`<button class="btn ${t.round===room.round?'s':''}" data-a="mpick" data-v="${t.id}">${t.round===room.round?'✔ ':''}${esc(t.name)}</button>`).join('')}<button class="btn s" data-a="mnewround">Nueva ronda</button><button class="btn s" data-a="mfinish">Terminar y ver clasificación final</button>`:'<p class="c">El creador elige qué equipo juega…</p>'}`}
+function mReady(){const t=room.teams[room.playing];return (room.playing===me?`<div class="card role"><div class="big">¡Te toca!</div><p>Ponte el móvil en la frente con la pantalla hacia tu equipo. Inclina hacia abajo para pasar y hacia arriba para acertar.</p></div><button class="btn" data-a="mstart">▶ Empezar</button>`:`<h2>${esc(t.name)} se prepara…</h2>`)+hostB(['mskip','Cancelar turno'])}
+function mPlay(){const t=room.teams[room.playing];return `<h2>🎭 ${esc(t.name)} está jugando</h2>${tm}<div class="big c">${room.curScore||0}</div><p class="c">palabras acertadas</p>`+hostB(['mskip','Cancelar turno'])}
+function mEnd(){return `<h2>🏆 Clasificación final</h2>${rk(teams())}`+hostB(['mback','Seguir jugando'])}
+Object.assign(V,{
+mgame:()=>`<button class="back" data-a="go" data-v="home">← Juegos</button><h2>🎭 Adivina la palabra</h2><button class="btn" data-a="go" data-v="mlocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="mmulti">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="mjoin">🔑 Unirse a partida</button>`,
+mlocal:()=>bk('mgame')+`<h2>1 móvil</h2><label>Número de jugadores</label><select id="n">${[...Array(11)].map((_,i)=>`<option ${i==2?'selected':''}>${i+2}</option>`).join('')}</select><label>Tiempo por turno</label>${timeSel()}<button class="btn" data-a="mnames">Siguiente</button>`,
+mnames:()=>bk('mlocal')+`<h2>Nombres</h2>${Array.from({length:M.n},(_,i)=>`<input id="p${i}" maxlength="14" placeholder="Jugador ${i+1}">`).join('')}<button class="btn" data-a="mbegin">Empezar</button>`,
+mready:()=>`<h2>Ronda ${M.r}</h2><div class="card role"><div>Turno de</div><div class="big">${esc(M.ps[M.i].name)}</div><p>Ponte el móvil en la frente con la pantalla hacia los demás. Inclina hacia abajo para pasar y hacia arriba para acertar.</p></div><button class="btn" data-a="mgo">▶ Empezar</button>`,
+mend:()=>`<div class="card role"><div class="big">${esc(M.ps[M.i].name)}</div><p>ha acertado</p><div class="big">${M.last}</div><p>palabra${M.last==1?'':'s'}</p></div><button class="btn" data-a="mnext">${M.i+1<M.ps.length?'Siguiente jugador':'Ver clasificación'}</button>`,
+mrank:()=>`<h2>🏆 Clasificación · Ronda ${M.r}</h2>${rk(M.ps)}<button class="btn" data-a="mmore">🔁 Otra ronda con la misma clasificación</button><button class="btn s" data-a="go" data-v="home">Terminar</button>`,
+mturn:()=>{if(!T)return'';if(T.cd>0)return `<div class="mt"><p>Ponte el móvil en la frente</p><div class="cdn">${T.cd}</div></div>`;return `<div class="mt ${T.flash}">${T.flash?`<div class="mw">${T.flash==='ok'?'✔ ¡Acertada!':'⏭ Pasamos'}</div>`:`<div class="time" id="tm"></div><div class="mw">${esc(T.w)}</div>`}<p>Aciertos: <b>${T.score}</b></p></div><div style="display:flex;gap:10px"><button class="btn s" data-a="mno">⬇ Pasar</button><button class="btn" data-a="mok">⬆ Acierto</button></div>`},
+mmulti:()=>bk('mgame')+`<h2>Crear partida</h2><label>Nombre de tu equipo</label><input id="nm" maxlength="14"><label>Número de equipos</label><input id="n" type="number" min="2" max="20" value="4"><label>Tiempo por turno</label>${timeSel()}<button class="btn" data-a="mcreate">Crear sala</button>`,
+mjoin:()=>bk('mgame')+`<h2>Unirse a partida</h2><label>Nombre de tu equipo</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="mjoinok">Entrar</button>`,
+mroom:()=>{if(!room)return'<h2>Conectando…</h2>';return ({lobby:mLobby,select:mSelect,ready:mReady,play:mPlay,end:mEnd})[room.state]()+'<button class="btn s" data-a="mexit">Salir</button>'}
+});
+Object.assign(A,{
+mnames:()=>{M={n:+g('n'),t:+g('t')};go('mnames')},
+mbegin:()=>{M.ps=Array.from({length:M.n},(_,i)=>({name:g('p'+i).trim()||'Jugador '+(i+1),score:0}));M.i=0;M.r=1;go('mready')},
+mgo:async()=>{await askMotion();turnStart(M.t,null,s=>{M.ps[M.i].score+=s;M.last=s;go('mend')})},
+mnext:()=>{if(M.i+1<M.ps.length){M.i++;go('mready')}else go('mrank')},
+mmore:()=>{M.r++;M.i=0;go('mready')},
+mok:()=>hit(1),mno:()=>hit(0),
+mcreate:async()=>{const name=g('nm').trim(),n=+g('n'),t=+g('t');if(!name)return alert('Pon el nombre de tu equipo');if(n<2||n>20)return alert('Entre 2 y 20 equipos');await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'mimica',host:me,cfg:{n,t},state:'lobby',round:1,playing:'',curScore:0,lastTurn:null,teams:{[me]:{name,score:0,round:0}},created:Date.now()});LS.imp_s=cd;enterM(cd)},
+mjoinok:async()=>{const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon el nombre del equipo y el código');const r=await getDoc(doc(db,'salas',cd));if(!r.exists())return alert('Sala no encontrada');const d=r.data();if(d.game!=='mimica')return alert('Esa sala es de otro juego');const ts=d.teams;if(!ts[me]){if(Object.keys(ts).length>=d.cfg.n)return alert('La sala está llena');if(Object.values(ts).some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert('Ese nombre de equipo ya existe');await updateDoc(doc(db,'salas',cd),{['teams.'+me]:{name,score:0,round:0}})}await ready;LS.imp_s=cd;enterM(cd)},
+mstartgame:()=>updateDoc(ref(),{state:'select'}),
+mpick:v=>updateDoc(ref(),{state:'ready',playing:v,curScore:0}),
+mskip:()=>updateDoc(ref(),{state:'select',playing:''}),
+mnewround:()=>updateDoc(ref(),{round:room.round+1,lastTurn:null}),
+mfinish:()=>updateDoc(ref(),{state:'end'}),
+mback:()=>updateDoc(ref(),{state:'select'}),
+mstart:async()=>{await askMotion();updateDoc(ref(),{state:'play',curScore:0,phaseEnd:now()+(3+room.cfg.t)*1000});turnStart(room.cfg.t,s=>updateDoc(ref(),{curScore:s}),mFin)},
+mexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;T=null;leave();try{if(R.state==='lobby'||R.state==='end'){if(R.host===me)await deleteDoc(doc(db,'salas',c));else await updateDoc(doc(db,'salas',c),{['teams.'+me]:deleteField()})}}catch(e){}}
+});
+setInterval(()=>{
+ if(T&&S.scr==='mturn'){const e=(Date.now()-T.t0)/1000,cd=e<3?3-Math.floor(e):0;if(cd!==T.cd){T.cd=cd;render()}
+  if(cd===0){const r=T.secs-(e-3),t=document.getElementById('tm');if(t)t.textContent=mmss(r);if(r<=0){const f=T.fin,sc=T.score;T=null;f(sc)}}}
+ else if(S.scr==='mroom'&&room&&room.state==='play'){const t=document.getElementById('tm');if(t)t.textContent=mmss((room.phaseEnd-now())/1000)}
+},200);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
-const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()&&r.data().players[me])enter(ss);else LS.removeItem('imp_s')}).catch(()=>{});
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if(d.teams&&d.teams[me])enterM(ss);else LS.removeItem('imp_s')}else if(d.players&&d.players[me])enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
 </script></body></html>
