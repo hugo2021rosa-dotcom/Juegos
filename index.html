@@ -11,7 +11,7 @@
 <style>
 :root{--bg:#0b1030;--c:#1b1f55;--p:#7c5cff;--a:#22d3ee;--r:#ff3b4e;--g:#2ee59d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#2a1565,var(--bg) 60%) fixed;padding:env(safe-area-inset-top) 16px 28px}
+body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#2a1565,var(--bg) 60%) fixed;padding:env(safe-area-inset-top) 16px 90px}
 #app{max-width:480px;margin:0 auto;padding-top:20px}
 h1{text-align:center;font-size:2.1rem;margin:12px 0 26px}
 h2{text-align:center;margin:8px 0 16px}
@@ -36,7 +36,7 @@ label{font-size:.85rem;opacity:.8}
 .role{text-align:center;padding:30px 10px;font-size:1.2rem}
 .big{font-size:2rem;font-weight:800;margin:6px 0}
 .imp{color:var(--r)}
-.back{background:none;border:0;color:var(--a);font-size:1rem;padding:6px 0}
+.back{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:8;background:var(--c);border:2px solid #3b3f9a;border-radius:14px;color:#fff;font-size:1rem;font-weight:700;padding:12px 20px}
 .msg{text-align:center;background:#3b2a00;color:#ffd166;border-radius:12px;padding:10px;margin:8px 0;font-weight:700}
 .c{text-align:center}
 #side{position:fixed;left:0;top:calc(env(safe-area-inset-top) + 12px);z-index:10;display:flex;transform:translateX(calc(-100% + 42px));transition:transform .3s}
@@ -275,7 +275,7 @@ const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiemp
 
 const V={
 home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div></div>`,
-game:()=>`<button class="back" data-a="go" data-v="home">← Juegos</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
+game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
 local:()=>bk('game')+`<h2>1 móvil</h2>`+cfgForm()+`<button class="btn" data-a="lstart">Empezar</button>`,
@@ -422,7 +422,7 @@ function mReady(){const t=room.teams[room.playing];return ((room.playing===me||(
 function mPlay(){const t=room.teams[room.playing];return `<h2>🎭 ${esc(t.name)} está jugando</h2>${tm}<div class="big c">${room.curScore||0}</div><p class="c">palabras acertadas</p>`+hostB(['mskip','Cancelar turno'])}
 function mEnd(){return `<h2>🏆 Clasificación final</h2>${rk(teams())}`+hostB(['mback','Seguir jugando'])}
 Object.assign(V,{
-mgame:()=>`<button class="back" data-a="go" data-v="home">← Juegos</button><h2>🎭 Adivina la palabra</h2><button class="btn" data-a="go" data-v="mlocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="mmulti">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="mjoin">🔑 Unirse a partida</button>`,
+mgame:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>🎭 Adivina la palabra</h2><button class="btn" data-a="go" data-v="mlocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="mmulti">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="mjoin">🔑 Unirse a partida</button>`,
 mlocal:()=>bk('mgame')+`<h2>1 móvil</h2><label>Número de jugadores</label><select id="n">${[...Array(11)].map((_,i)=>`<option ${i==2?'selected':''}>${i+2}</option>`).join('')}</select><label>Tiempo por turno</label>${timeSel()}<button class="btn" data-a="mnames">Siguiente</button>`,
 mnames:()=>bk('mlocal')+`<h2>Nombres</h2>${Array.from({length:M.n},(_,i)=>`<input id="p${i}" maxlength="14" placeholder="Jugador ${i+1}">`).join('')}<button class="btn" data-a="mbegin">Empezar</button>`,
 mready:()=>`<h2>Ronda ${M.r}</h2><div class="card role"><div>Turno de</div><div class="big">${esc(M.ps[M.i].name)}</div><p>Ponte el móvil en la frente con la pantalla hacia los demás. Inclina hacia abajo para pasar y hacia arriba para acertar.</p></div><button class="btn" data-a="mgo">▶ Empezar</button>`,
