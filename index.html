@@ -65,13 +65,17 @@ label{font-size:.85rem;opacity:.8}
 #adm{top:auto;bottom:calc(env(safe-area-inset-bottom) + 16px);align-items:flex-end}
 #adm .tb{align-self:flex-end;border-radius:0 14px 14px 0}
 #adm .pn{border-radius:0 14px 0 0}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px auto;max-width:340px}
+.cell{aspect-ratio:1;border-radius:16px;background:var(--c);color:#fff;font-size:3.2rem;font-weight:800;border:2px solid #3b3f9a;padding:0}
+.cell.X{color:var(--a)}.cell.O{color:#ff7ad9}.cell.old{opacity:.4}.cell.hl{background:#167a4a;border-color:#2ee59d;opacity:1}
+.lv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}.lv .btn{margin:0}
 </style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img id="qrimg" src="qr.png?v=3" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
 <div id="adm"><div class="pn" id="admpn"></div><button class="tb" id="atb" aria-label="Admin">⚙</button></div>
 <div id="zoom"><img src="qr.png?v=3" alt="QR grande"></div>
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,query,where,getDocs,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,runTransaction,collection,query,where,getDocs,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyDMtslHaS15gDwEnqLAE-8e7MhG07XbYEQ",authDomain:"juegos-c10fb.firebaseapp.com",projectId:"juegos-c10fb",storageBucket:"juegos-c10fb.firebasestorage.app",messagingSenderId:"588059142714",appId:"1:588059142714:web:dd5d4a9a3810e6fa4c6303"}));
 
 // Palabra | categoría (pista mala) | pista buena | pista muy buena
@@ -274,7 +278,7 @@ const cfgForm=()=>`<label>Número de jugadores</label><input id="n" type="number
 const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
 
 const V={
-home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div></div>`,
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div></div>`,
 game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
@@ -494,7 +498,64 @@ mbot:()=>{const ts=room.teams,ids=Object.keys(ts);if(ids.length>=room.cfg.n)retu
 mtog:v=>updateDoc(ref(),{'turn.words':room.turn.words.map((x,i)=>i==+v?{...x,ok:!x.ok}:x)}),
 mconfirm:()=>{const tr=room.turn,n=tr.words.filter(x=>x.ok).length,t=room.teams[tr.id];updateDoc(ref(),{state:'select',playing:'',turn:null,lastTurn:{name:tr.name,score:n},['teams.'+tr.id+'.score']:(t.score||0)+n,['teams.'+tr.id+'.round']:room.round})}
 });
+// ===== 3 en raya =====
+const LN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],LV=['Fácil','Medio','Difícil','Muy difícil'];
+let TG=null,TB={lvl:1,name:LS.imp_tn||'',list:[]};
+const tNew=()=>({b:Array(9).fill(''),q:{X:[],O:[]},turn:'X',win:''});
+const tWin=b=>{for(const[a,c,d]of LN)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return''};
+function tMove(G,i){if(G.win||G.b[i])return null;const b=[...G.b],q={X:[...G.q.X],O:[...G.q.O]},p=G.turn;if(q[p].length>=3)b[q[p].shift()]='';b[i]=p;q[p].push(i);return{b,q,turn:p==='X'?'O':'X',win:tWin(b)}}
+const empt=G=>G.b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+function tEval(G){let s=0;const m=G.turn,o=m==='X'?'O':'X';for(const l of LN){let a=0,c=0;l.forEach(i=>{if(G.b[i]===m)a++;else if(G.b[i]===o)c++});if(!c)s+=[0,1,5,0][a];if(!a)s-=[0,1,5,0][c]}if(G.b[4]===m)s+=2;else if(G.b[4]===o)s-=2;return s}
+function nega(G,d,al,be){if(G.win)return -1000-d;if(d===0)return tEval(G);let best=-1e9;for(const i of empt(G)){const v=-nega(tMove(G,i),d-1,-be,-al);if(v>best)best=v;if(best>al)al=best;if(al>=be)break}return best}
+function botPick(G,lv){const E=empt(G),pick=a=>a[rnd(a.length)];
+ if(lv===1)return pick(E);
+ if(lv===2){const w=E.filter(i=>tMove(G,i).win===G.turn);if(w.length)return pick(w);const safe=E.filter(i=>{const n=tMove(G,i);return !empt(n).some(j=>tMove(n,j).win===n.turn)});return pick(safe.length?safe:E)}
+ const d=lv===3?4:8;let best=-1e9,bs=[];for(const i of E){const v=-nega(tMove(G,i),d-1,-1e9,1e9);if(v>best){best=v;bs=[i]}else if(v===best)bs.push(i)}return pick(bs)}
+const fmtT=ms=>{const t=Math.floor(ms/100),m=Math.floor(t/600),sc=Math.floor(t/10)%60;return m+':'+String(sc).padStart(2,'0')+'.'+t%10};
+const RKD=l=>doc(db,'_t','_rank'+l);
+async function rankGet(l){try{const r=await getDoc(RKD(l));return r.exists()?r.data().list||[]:[]}catch(e){return[]}}
+async function rankAdd(l,n,ms,d){try{await runTransaction(db,async tx=>{const r=await tx.get(RKD(l)),L=r.exists()?r.data().list||[]:[];L.push({n,ms,d});L.sort((a,b)=>a.ms-b.ms);tx.set(RKD(l),{list:L.slice(0,20)})})}catch(e){}}
+const winLine=b=>LN.find(([a,c,d])=>b[a]&&b[a]===b[c]&&b[a]===b[d])||[];
+function board(G,act,can){const hl=winLine(G.b),old=[G.q.X.length>=3?G.q.X[0]:-1,G.q.O.length>=3?G.q.O[0]:-1];
+ return `<div class="ttt">${G.b.map((v,i)=>`<button class="cell ${v} ${old.includes(i)?'old':''} ${hl.includes(i)?'hl':''}" ${can&&!v&&!G.win?`data-a="${act}" data-v="${i}"`:''}>${v}</button>`).join('')}</div>`}
+function botTurn(){if(!TG||TG.mode!=='bot'||S.scr!=='tplay'||TG.G.win||TG.G.turn!=='O')return;TG.G=tMove(TG.G,botPick(TG.G,TG.lvl));if(TG.G.win)TG.ms=Date.now()-TG.t0;render()}
+async function botEnd(){TG.ms=Date.now()-TG.t0;const tg=TG,d=Date.now();await rankAdd(tg.lvl,tg.name,tg.ms,d);tg.list=await rankGet(tg.lvl);tg.pos=tg.list.findIndex(x=>x.d===d)+1;if(TG===tg&&S.scr==='tplay')render()}
+function tRoom(){const R=room,ps=R.players,ids=Object.keys(ps),my=ps[me]?ps[me].sym:'';
+ if(R.state==='lobby')return `<h2>Sala</h2><div class="code">${code}</div><div class="pl">${ids.map(i=>`<div class="chip ${i===me?'me':''}">${esc(ps[i].name)}<br><small>${ps[i].sym||'sin elegir'}</small></div>`).join('')}</div>${ids.length<2?'<p class="c">Esperando al otro jugador…</p>':''}<p class="c">Elige tu símbolo (las X empiezan)</p><div style="display:flex;gap:10px">${['X','O'].map(x=>`<button class="btn ${my===x?'':'s'}" data-a="tpick" data-v="${x}" ${ids.some(i=>i!==me&&ps[i].sym===x)?'disabled':''}>Jugar con ${x}</button>`).join('')}</div>`;
+ const G={b:R.b,q:{X:R.qX,O:R.qO},turn:R.turn,win:R.win},nm=x=>{const k=ids.find(i=>ps[i].sym===x);return k?esc(ps[k].name):x};
+ const st=R.win?`🎉 ¡Gana ${nm(R.win)} (${R.win})!`:(R.turn===my?'Tu turno ('+my+')':'Turno de '+nm(R.turn)+' ('+R.turn+')');
+ return `<h2>❌⭕ Sala ${code}</h2><div class="msg" style="${R.win?'background:#0f3a35;color:#2ee59d':''}">${st}</div>${board(G,'tmv',R.turn===my&&!R.win)}<p class="c">Eres ${my||'espectador'}</p>${R.win?'<button class="btn" data-a="trematch">Otra partida</button>':''}`}
+function enterT(cd){code=cd;S={scr:'troom'};unsub&&unsub();unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();
+ if(room.host===me&&room.state==='lobby'){const k=Object.keys(room.players),ps=k.map(i=>room.players[i]);if(ps.length===2&&ps.every(p=>p.sym)){if(ps[0].sym!==ps[1].sym)updateDoc(ref(),{state:'play'});else updateDoc(ref(),{['players.'+k[0]+'.sym']:'',['players.'+k[1]+'.sym']:''})}}
+ if(S.scr==='troom')render()});render()}
+Object.assign(V,{
+tgame:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>❌⭕ 3 en raya</h2><button class="btn" data-a="go" data-v="tlocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="tmulti">📲 2 móviles</button><button class="btn s" data-a="go" data-v="tjoin">🔑 Unirse a sala</button><button class="btn s" data-a="tbotgo">🤖 Contra la máquina</button>`,
+tlocal:()=>bk('tgame')+`<h2>📱 1 móvil</h2><div class="card c">Empiezan las X. Cada jugador tiene 3 fichas: al poner la cuarta, desaparece la más antigua (se ve más apagada). Gana quien junte tres en línea.</div><button class="btn" data-a="tlocalgo">▶ Iniciar partida</button>`,
+tmulti:()=>bk('tgame')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><button class="btn" data-a="tcreate">Crear sala</button>`,
+tjoin:()=>bk('tgame')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="tjoinok">Entrar</button>`,
+tbot:()=>bk('tgame')+`<h2>🤖 Contra la máquina</h2><label>Tu nombre</label><input id="tn" maxlength="14" value="${esc(TB.name)}"><label>Nivel</label><div class="lv">${LV.map((n,i)=>`<button class="btn ${TB.lvl===i+1?'':'s'}" data-a="tlvl" data-v="${i+1}">${n}</button>`).join('')}</div><button class="btn" data-a="tbotplay">▶ Jugar</button><h2>🏆 Clasificación · ${LV[TB.lvl-1]}</h2>${TB.list.length?TB.list.slice(0,10).map((x,i)=>`<div class="rk"><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'}</span><b>${esc(x.n)}</b><span>${fmtT(x.ms)}</span></div>`).join(''):'<p class="c">Aún no hay tiempos. ¡Sé el primero!</p>'}`,
+tplay:()=>{const G=TG.G,bot=TG.mode==='bot',w=G.win;let st;
+ if(w)st=bot?(w==='X'?`🎉 ¡Has ganado en ${fmtT(TG.ms)}!${TG.pos?` Puesto ${TG.pos} en ${LV[TG.lvl-1]}`:''}`:'🤖 Ha ganado la máquina'):`🎉 ¡Gana ${w}!`;
+ else st=bot?(G.turn==='X'?'Tu turno (X)':'La máquina piensa…'):`Turno de ${G.turn}`;
+ return `<h2>${bot?'🤖 '+LV[TG.lvl-1]:'📱 1 móvil'}</h2>${bot?`<div class="time" id="tt">${fmtT(w?TG.ms:Date.now()-TG.t0)}</div>`:''}<div class="msg" style="${w?'background:#0f3a35;color:#2ee59d':''}">${st}</div>${board(G,'tcell',!bot||G.turn==='X')}${w?(bot?'<button class="btn" data-a="tagain">Jugar otra vez</button><button class="btn s" data-a="tbotgo">Clasificación / cambiar nivel</button>':'<button class="btn" data-a="tagain">Otra partida</button>'):''}`},
+troom:()=>room?tRoom()+'<button class="btn s" data-a="texit">Salir</button>':'<h2>Conectando…</h2>'
+});
+Object.assign(A,{
+tlocalgo:()=>{TG={mode:'local',G:tNew(),first:'X'};go('tplay')},
+tbotgo:async()=>{TB.list=await rankGet(TB.lvl);go('tbot')},
+tlvl:async v=>{const n=document.getElementById('tn');if(n)TB.name=n.value;TB.lvl=+v;TB.list=await rankGet(TB.lvl);render()},
+tbotplay:()=>{const n=g('tn').trim();if(!n)return alert('Pon tu nombre');TB.name=n;LS.imp_tn=n;TG={mode:'bot',lvl:TB.lvl,name:n,G:tNew(),t0:Date.now(),ms:0,pos:0};go('tplay')},
+tcell:v=>{const G=TG.G;if(G.win||(TG.mode==='bot'&&G.turn!=='X'))return;const n=tMove(G,+v);if(!n)return;TG.G=n;if(TG.mode==='bot'){if(n.win)botEnd();else setTimeout(botTurn,350)}render()},
+tagain:()=>{if(TG.mode==='bot'){TG={mode:'bot',lvl:TG.lvl,name:TG.name,G:tNew(),t0:Date.now(),ms:0,pos:0}}else{TG.first=TG.first==='X'?'O':'X';TG.G=tNew();TG.G.turn=TG.first}render()},
+tcreate:async()=>{const name=g('nm').trim();if(!name)return alert('Pon tu nombre');await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'tres',host:me,state:'lobby',players:{[me]:{name,sym:''}},b:Array(9).fill(''),qX:[],qO:[],turn:'X',win:'',created:Date.now()});LS.imp_s=cd;enterT(cd)},
+tjoinok:async()=>{const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');const r=await getDoc(doc(db,'salas',cd));if(!r.exists())return alert('Sala no encontrada');const d=r.data();if(d.game!=='tres')return alert('Esa sala es de otro juego');if(!d.players[me]){if(Object.keys(d.players).length>=2)return alert('La sala está llena');await updateDoc(doc(db,'salas',cd),{['players.'+me]:{name,sym:''}})}await ready;LS.imp_s=cd;enterT(cd)},
+tpick:v=>updateDoc(ref(),{['players.'+me+'.sym']:v}),
+tmv:v=>{const R=room,my=R.players[me]&&R.players[me].sym;if(R.state!=='play'||R.win||my!==R.turn)return;const n=tMove({b:R.b,q:{X:R.qX,O:R.qO},turn:R.turn,win:''},+v);if(!n)return;updateDoc(ref(),{b:n.b,qX:n.q.X,qO:n.q.O,turn:n.turn,win:n.win,state:n.win?'end':'play'})},
+trematch:()=>updateDoc(ref(),{state:'play',b:Array(9).fill(''),qX:[],qO:[],turn:'X',win:''}),
+texit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();try{if(R.host===me)await deleteDoc(doc(db,'salas',c));else await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}catch(e){}}
+});
+setInterval(()=>{if(S.scr==='tplay'&&TG&&TG.mode==='bot'&&!TG.G.win){const t=document.getElementById('tt');if(t)t.textContent=fmtT(Date.now()-TG.t0)}},100);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
-const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
 </script></body></html>
