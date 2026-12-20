@@ -269,38 +269,38 @@ const cfg=()=>({n:+g('n'),k:+g('k'),d:+g('d'),v:+g('v'),h:+g('h')});
 const okc=c=>{if(c.n<3||c.k<1||c.k*2>=c.n){alert('Mínimo 3 jugadores y los impostores deben ser menos de la mitad');return false}return true};
 const tm='<div class="time" id="tm"></div>';
 const bk=v=>`<button class="back" data-a="go" data-v="${v}">← Atrás</button>`;
-const rh=(imp,w,h)=>imp?`<div class="big imp">😈 IMPOSTOR</div><p>${h?'Pista: <b>'+esc(h)+'</b>':'Sin pista'}</p>`:`<div>Tu palabra</div><div class="big">${esc(w)}</div>`;
+const rh=(imp,w,h,fk)=>fk?(imp?`<div class="big imp">😈 Dato FALSO</div><p>Tu dato es falso: ¡haz que parezca real!</p><div class="big">${esc(fk)}</div>`:`<div>✅ Tu dato (es real)</div><div class="big">${esc(w)}</div>`):(imp?`<div class="big imp">😈 IMPOSTOR</div><p>${h?'Pista: <b>'+esc(h)+'</b>':'Sin pista'}</p>`:`<div>Tu palabra</div><div class="big">${esc(w)}</div>`);
 const chips=(ps,ids,fn,sel)=>`<div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':ps[i].out===false?'alive':''} ${i===me?'me':''} ${i===sel?'sel':''}" ${fn?fn(i):''}>${esc(ps[i].name)}</div>`).join('')}</div>`;
 const cfgForm=()=>`<label>Número de jugadores</label><input id="n" type="number" min="3" max="40" value="6">
-<label>Número de impostores</label><input id="k" type="number" min="1" max="10" value="1">
+<label>${GK==='datos'?'Número de datos falsos':'Número de impostores'}</label><input id="k" type="number" min="1" max="10" value="1">
 <label>Tiempo de debate</label><select id="d">${[1,2,3,5,8,10].map(m=>`<option value="${m*60}" ${m==3?'selected':''}>${m} min</option>`).join('')}</select>
 <label>Tiempo de votación</label><select id="v">${[30,60,90,120].map(s=>`<option value="${s}" ${s==60?'selected':''}>${mmss(s)}</option>`).join('')}</select>
-<label>Pista para el impostor</label><select id="h"><option value="0">Sin pista</option><option value="1">Mala</option><option value="2" selected>Buena</option><option value="3">Muy buena</option></select>`;
+${GK==='datos'?'<input id="h" type="hidden" value="0">':`<label>Pista para el impostor</label><select id="h"><option value="0">Sin pista</option><option value="1">Mala</option><option value="2" selected>Buena</option><option value="3">Muy buena</option></select>`}`;
 const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
 
 const V={
-home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div></div>`,
-game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="igo"><span>🕵️</span>Impostor</div><div class="tile" data-a="dgo"><span>🧮</span>Dato falso</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div></div>`,
+game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>${GK==='datos'?'🧮 Dato falso':'🕵️ Impostor'}</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
 local:()=>bk('game')+`<h2>1 móvil</h2>`+cfgForm()+`<button class="btn" data-a="lstart">Empezar</button>`,
 room:()=>{if(!room)return'<h2>Conectando…</h2>';const ob=room.adm&&room.host===me&&['debate','vote','result'].includes(room.state);const x=ob?vObs():({lobby:vLobby,debate:vDebate,vote:vVote,result:vResult,end:vEnd})[room.state]();return x+`<button class="btn s" data-a="exit">Salir</button>`},
-lpass:()=>{const p=L.ps[L.i];return `<h2>Jugador ${L.i+1} de ${L.ps.length}</h2><div class="card role" data-a="rev">${reveal?rh(p.imp,L.w,L.hint):'👆 Toca para ver tu rol y tápalo después'}</div><button class="btn" data-a="lnext">${L.i+1<L.ps.length?'Ocultar y pasar el móvil':'Ocultar y empezar el debate'}</button>`},
+lpass:()=>{const p=L.ps[L.i];return `<h2>Jugador ${L.i+1} de ${L.ps.length}</h2><div class="card role" data-a="rev">${reveal?rh(p.imp,L.w,L.hint,L.fake):'👆 Toca para ver tu rol y tápalo después'}</div><button class="btn" data-a="lnext">${L.i+1<L.ps.length?'Ocultar y pasar el móvil':'Ocultar y empezar el debate'}</button>`},
 ldebate:()=>`<h2>Ronda ${L.r} · Debate</h2>${tm}<p class="c">Dad pistas por turnos sobre la palabra</p>${chips(L.ps,L.ps.map((_,i)=>i))}<button class="btn" data-a="lvote">Ir a votar</button>`,
 lvote:()=>`<h2>Votación</h2>${tm}${L.msg?`<div class="msg">${L.msg}</div>`:''}<p class="c">Votad en voz alta y tocad al elegido</p>${chips(L.ps,L.ps.map((_,i)=>i),i=>L.ps[i].out?'':`data-a="lpick" data-v="${i}"`,L.sel)}<button class="btn" data-a="lok" ${L.sel==null?'disabled':''}>Eliminar al elegido</button><button class="btn s" data-a="lexp">Empate</button>`,
 lresult:()=>resultCard(L.last)+`<button class="btn" data-a="lcont">Continuar</button>`,
-lend:()=>endCard(L.win,L.w,L.ps)+`<button class="btn" data-a="go" data-v="home">Inicio</button>`
+lend:()=>endCard(L.win,L.w,L.ps,L.fake?'El dato real era':'')+`<button class="btn" data-a="go" data-v="home">Inicio</button>`
 };
-const resultCard=l=>`<div class="card role"><div style="font-size:3rem">${l.tie?'🤝':l.imp?'🎉':'😬'}</div>${l.tie?'<div class="big">Empate</div><p>Nadie es eliminado</p>':`<div class="big">${esc(l.name)}</div><p>ha sido eliminado y <b style="color:var(--${l.imp?'g':'r'})">${l.imp?'SÍ era impostor':'NO era impostor'}</b></p>`}</div>`;
-const endCard=(w,word,ps)=>`<div class="card role"><div style="font-size:3rem">${w==='impostores'?'😈':'🕵️'}</div><div class="big">Ganan los ${w}</div><p>La palabra era <b>${esc(word)}</b></p></div><div class="pl">${Object.keys(ps).map(i=>`<div class="chip" style="${ps[i].imp?'color:var(--r)':''}">${esc(ps[i].name)}<br><small>${ps[i].imp?'😈 impostor':'inocente'}</small></div>`).join('')}</div>`;
+const resultCard=l=>`<div class="card role"><div style="font-size:3rem">${l.tie?'🤝':l.imp?'🎉':'😬'}</div>${l.tie?'<div class="big">Empate</div><p>Nadie es eliminado</p>':`<div class="big">${esc(l.name)}</div><p>ha sido eliminado y <b style="color:var(--${l.imp?'g':'r'})">${isD()?(l.imp?'SÍ tenía el dato falso':'NO tenía el dato falso'):(l.imp?'SÍ era impostor':'NO era impostor')}</b></p>`}</div>`;
+const endCard=(w,word,ps,lb)=>`<div class="card role"><div style="font-size:3rem">${w==='impostores'?'😈':'🕵️'}</div><div class="big">Ganan los ${lb?(w==='impostores'?'falsos':'reales'):w}</div><p>${lb||'La palabra era'} <b>${esc(word)}</b></p></div><div class="pl">${Object.keys(ps).map(i=>`<div class="chip" style="${ps[i].imp?'color:var(--r)':''}">${esc(ps[i].name)}<br><small>${ps[i].imp?'😈 impostor':'inocente'}</small></div>`).join('')}</div>`;
 
 function vLobby(){const ps=room.players,ids=Object.keys(ps),h=room.host===me,min=room.cfg.k*2+1;
 return `<h2>Sala</h2><div class="code">${code}</div><p class="c">Jugadores ${ids.length}/${room.cfg.n} · ${room.cfg.k} impostor${room.cfg.k>1?'es':''}</p>${chips(ps,ids)}${h?`<button class="btn" data-a="start" ${ids.length<min?'disabled':''}>▶ Start</button>${room.adm?'<button class="btn s" data-a="abot">+ Jugador de prueba</button>':''}${ids.length<min?`<p class="c">Hacen falta al menos ${min} jugadores</p>`:''}`:'<p class="c">Esperando a que el creador pulse Start…</p>'}`}
-function vDebate(){const R=room,p=R.players[me];return `<h2>Ronda ${R.round} · Debate</h2>${tm}<div class="card role" data-a="rev">${reveal?rh(p.imp,R.word,R.hint):'👆 Toca para ver tu rol'}${p.out?'<p class="imp">Estás eliminado</p>':''}</div>${chips(R.players,Object.keys(R.players))}${skipB()}`}
+function vDebate(){const R=room,p=R.players[me];return `<h2>Ronda ${R.round} · Debate</h2>${tm}<div class="card role" data-a="rev">${reveal?rh(p.imp,R.word,R.hint,R.kind==='datos'?R.fake:null):'👆 Toca para ver tu rol'}${p.out?'<p class="imp">Estás eliminado</p>':''}</div>${chips(R.players,Object.keys(R.players))}${skipB()}`}
 function vVote(){const R=room,ps=R.players,p=ps[me],my=R.votes[me];
 return `<h2>Votación</h2>${tm}${R.msg?`<div class="msg">${R.msg}</div>`:''}${chips(ps,Object.keys(ps),i=>!ps[i].out&&!p.out&&i!==me?`data-a="vote" data-v="${i}"`:'',my)}<p class="c">${p.out?'Estás eliminado: solo puedes mirar':my?'Voto enviado ✔ (puedes cambiarlo)':'Toca a quien quieras votar'}</p>${skipB()}`}
 function vResult(){return resultCard(room.last)+tm+'<p class="c">Siguiente ronda…</p>'+skipB()}
-function vEnd(){return endCard(room.winner,room.word,room.players)+(room.host===me?'<button class="btn" data-a="again">Volver a la sala</button>':'')}
+function vEnd(){return endCard(room.winner,room.word,room.players,room.kind==='datos'?'El dato real era':'')+(room.host===me?'<button class="btn" data-a="again">Volver a la sala</button>':'')}
 
 function go(s){S={scr:s};lock=0;render()}
 function render(){$.innerHTML=V[S.scr]()}
@@ -311,7 +311,7 @@ function leave(){funsub&&funsub();funsub=null;unsub&&unsub();unsub=room=code=nul
 async function create(){
  const name=g('nm').trim(),c=cfg();if(!name)return alert('Pon tu nombre');if(!okc(c))return;
  await ready;let cd;do{cd=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('')}while((await getDoc(doc(db,'salas',cd))).exists());
- await setDoc(doc(db,'salas',cd),{game:'impostor',host:me,cfg:c,state:'lobby',players:{[me]:{name}},created:Date.now()});
+ await setDoc(doc(db,'salas',cd),{game:'impostor',kind:GK==='datos'?'datos':'',host:me,cfg:c,state:'lobby',players:{[me]:{name}},created:Date.now()});
  LS.imp_s=cd;enter(cd)}
 async function join(){
  const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');
@@ -324,8 +324,8 @@ async function join(){
   await updateDoc(doc(db,'salas',cd),{['players.'+me]:{name}})}
  await ready;LS.imp_s=cd;enter(cd)}
 async function start(){
- const R=room,ids=Object.keys(R.players),w=pickW(R.cfg),imps=new Set(shuf(ids).slice(0,R.cfg.k));
- const u={state:'debate',round:1,word:w.w,hint:w.hint,votes:{},extra:false,msg:'',last:null,winner:'',phaseEnd:now()+R.cfg.d*1000};
+ const R=room,ids=Object.keys(R.players),w=R.kind==='datos'?mkD():pickW(R.cfg),imps=new Set(shuf(ids).slice(0,R.cfg.k));
+ const u={state:'debate',round:1,word:w.w,hint:w.hint,fake:w.fake||'',votes:{},extra:false,msg:'',last:null,winner:'',phaseEnd:now()+R.cfg.d*1000};
  ids.forEach(i=>{u['players.'+i+'.imp']=imps.has(i);u['players.'+i+'.out']=false});
  await updateDoc(ref(),u)}
 async function advance(){
@@ -345,8 +345,8 @@ async function tally(){
  return updateDoc(ref(),{state:'result',last:{name:ps[id].name,imp:ps[id].imp,tie:false},['players.'+id+'.out']:true,phaseEnd:now()+7000})}
 
 // Modo 1 móvil
-function lStart(){const c=cfg();if(!okc(c))return;const w=pickW(c),im=new Set(shuf([...Array(c.n).keys()]).slice(0,c.k));
- L={c,w:w.w,hint:w.hint,r:1,i:0,sel:null,extra:false,msg:'',ps:Array.from({length:c.n},(_,i)=>({name:'Jugador '+(i+1),imp:im.has(i),out:false}))};reveal=false;go('lpass')}
+function lStart(){const c=cfg();if(!okc(c))return;const w=GK==='datos'?mkD():pickW(c),im=new Set(shuf([...Array(c.n).keys()]).slice(0,c.k));
+ L={c,w:w.w,hint:w.hint,fake:w.fake,r:1,i:0,sel:null,extra:false,msg:'',ps:Array.from({length:c.n},(_,i)=>({name:'Jugador '+(i+1),imp:im.has(i),out:false}))};reveal=false;go('lpass')}
 function lDebate(){L.r=L.r||1;end=Date.now()+L.c.d*1000;go('ldebate')}
 function lTally(tie){
  if(tie||L.sel==null)L.last={tie:true};else{const p=L.ps[L.sel];p.out=true;L.last={name:p.name,imp:p.imp,tie:false}}
@@ -471,16 +471,16 @@ ready.then(()=>cleanup(false));
 function botVote(R){const ps=R.players,al=Object.keys(ps).filter(i=>!ps[i].out),u={};al.filter(i=>ps[i].bot).forEach(b=>{const o=al.filter(i=>i!==b);u['votes.'+b]=o[rnd(o.length)]});if(Object.keys(u).length)updateDoc(ref(),u)}
 function vObs(){const R=room,ps=R.players,ids=Object.keys(ps),cnt={};Object.values(R.votes||{}).forEach(t=>cnt[t]=(cnt[t]||0)+1);
  const st={debate:'Debate',vote:'Votación',result:'Resultado'}[R.state];
- return `<h2>👁 Admin · Ronda ${R.round} · ${st}</h2>${tm}<div class="card c">Palabra: <b>${esc(R.word)}</b><br>Pista: <b>${esc(R.hint||'—')}</b></div><div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':'alive'}">${esc(ps[i].name)}${ps[i].bot?' 🤖':''}<br><small>${ps[i].imp?'😈 impostor':'inocente'}${R.state==='vote'?' · votos '+(cnt[i]||0):''}</small></div>`).join('')}</div>${R.state==='result'?resultCard(R.last):''}${skipB()}`}
+ return `<h2>👁 Admin · Ronda ${R.round} · ${st}</h2>${tm}<div class="card c">${R.kind==='datos'?'Real: <b>'+esc(R.word)+'</b><br>Falso: <b>'+esc(R.fake)+'</b>':'Palabra: <b>'+esc(R.word)+'</b><br>Pista: <b>'+esc(R.hint||'—')+'</b>'}</div><div class="pl">${ids.map(i=>`<div class="chip ${ps[i].out?'dead':'alive'}">${esc(ps[i].name)}${ps[i].bot?' 🤖':''}<br><small>${ps[i].imp?'😈 impostor':'inocente'}${R.state==='vote'?' · votos '+(cnt[i]||0):''}</small></div>`).join('')}</div>${R.state==='result'?resultCard(R.last):''}${skipB()}`}
 function mReview(){const tr=room.turn;if(!tr)return'';const h=room.host===me,n=tr.words.filter(x=>x.ok).length;
  return h?`<h2>Revisar · ${esc(tr.name)}</h2><p class="c">Toca una palabra para cambiarla entre acertada y fallada</p>${tr.words.map((x,i)=>`<button class="btn" style="${x.ok?'background:#167a4a':'background:#b3182b'}" data-a="mtog" data-v="${i}">${x.ok?'✔':'✘'} ${esc(x.w)}</button>`).join('')||'<p class="c">No hubo palabras</p>'}<div class="time">${n}</div><p class="c">aciertos</p><button class="btn" data-a="mconfirm">Confirmar y seguir</button>`:`<h2>El admin está revisando las palabras de ${esc(tr.name)}…</h2>`}
 Object.assign(V,{
-aimp:()=>bk('home')+`<h2>👁 Sala Impostor (admin)</h2><p class="c">No participas: solo creas y manejas.</p>`+cfgForm()+`<button class="btn" data-a="acreateI">Crear sala</button>`,
+aimp:()=>bk('home')+`<h2>👁 Sala ${GK==='datos'?'Dato falso':'Impostor'} (admin)</h2><p class="c">No participas: solo creas y manejas.</p>`+cfgForm()+`<button class="btn" data-a="acreateI">Crear sala</button>`,
 amim:()=>bk('home')+`<h2>👁 Sala Adivina (admin)</h2><p class="c">No participas: solo creas y manejas.</p><label>Número de equipos</label><input id="n" type="number" min="2" max="20" value="4"><label>Tiempo por turno</label>${timeSel()}<button class="btn" data-a="acreateM">Crear sala</button>`
 });
 const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('juegos:'+x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const admEl=document.getElementById('adm'),admPn=document.getElementById('admpn');
-function admDraw(){admPn.innerHTML=admMode==='ok'?`<b>⚙ Modo admin</b><button class="btn" data-a="aimpgo">🕵️ Crear sala Impostor</button><button class="btn" data-a="amimgo">🎭 Crear sala Adivina</button><button class="btn" data-a="afgo">🏳️ Crear sala Banderas</button><button class="btn s" data-a="aclean">🧹 Borrar salas de más de 8 h</button><button class="btn s" data-a="acleanall">🗑 Borrar todas las salas</button><button class="btn s" data-a="alogout">Cerrar sesión</button><p style="font-size:.8rem;opacity:.7">Las salas de más de 8 h se borran solas al abrir la app.</p><div id="amsg" class="c"></div>`:admMode==='set'?`<b>Crea tu contraseña de admin</b><input id="apw" type="password" placeholder="Contraseña (mín. 4)"><button class="btn" data-a="aset">Guardar y entrar</button>`:admMode==='lock'?`<b>Modo admin</b><input id="apw" type="password" placeholder="Contraseña"><button class="btn" data-a="alogin">Entrar</button>`:'<p class="c">Cargando…</p>'}
+function admDraw(){admPn.innerHTML=admMode==='ok'?`<b>⚙ Modo admin</b><button class="btn" data-a="aimpgo">🕵️ Crear sala Impostor</button><button class="btn" data-a="adgo">🧮 Crear sala Dato falso</button><button class="btn" data-a="amimgo">🎭 Crear sala Adivina</button><button class="btn" data-a="afgo">🏳️ Crear sala Banderas</button><button class="btn s" data-a="aclean">🧹 Borrar salas de más de 8 h</button><button class="btn s" data-a="acleanall">🗑 Borrar todas las salas</button><button class="btn s" data-a="alogout">Cerrar sesión</button><p style="font-size:.8rem;opacity:.7">Las salas de más de 8 h se borran solas al abrir la app.</p><div id="amsg" class="c"></div>`:admMode==='set'?`<b>Crea tu contraseña de admin</b><input id="apw" type="password" placeholder="Contraseña (mín. 4)"><button class="btn" data-a="aset">Guardar y entrar</button>`:admMode==='lock'?`<b>Modo admin</b><input id="apw" type="password" placeholder="Contraseña"><button class="btn" data-a="alogin">Entrar</button>`:'<p class="c">Cargando…</p>'}
 document.getElementById('atb').onclick=async()=>{const o=!admEl.classList.contains('open');sd.classList.remove('open');admEl.classList.toggle('open',o);if(!o)return;admMode='';admDraw();try{const r=await getDoc(doc(db,'_t','_admin'));admH=r.exists()?r.data().h:'';admMode=!admH?'set':(LS.imp_adm===admH?'ok':'lock')}catch(e){admMode='lock'}admDraw()};
 admEl.onclick=e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)};
 const amsg=t=>{const m=document.getElementById('amsg');if(m)m.textContent=t};
@@ -488,11 +488,11 @@ Object.assign(A,{
 aset:async()=>{const p=g('apw');if(p.length<4)return alert('Mínimo 4 caracteres');const h=await sha(p);await setDoc(doc(db,'_t','_admin'),{h});LS.imp_adm=admH=h;admMode='ok';admDraw()},
 alogin:async()=>{const h=await sha(g('apw'));if(h!==admH)return alert('Contraseña incorrecta');LS.imp_adm=h;admMode='ok';admDraw()},
 alogout:()=>{LS.removeItem('imp_adm');admMode='lock';admDraw()},
-aimpgo:()=>{admEl.classList.remove('open');go('aimp')},
+aimpgo:()=>{admEl.classList.remove('open');GK='imp';go('aimp')},
 amimgo:()=>{admEl.classList.remove('open');go('amim')},
 aclean:async()=>{amsg('Limpiando…');const n=await cleanup(false);amsg(n<0?'Error al limpiar':n+' sala(s) borradas')},
 acleanall:async()=>{if(!confirm('¿Borrar TODAS las salas? Se cerrarán las partidas en curso.'))return;amsg('Borrando…');const n=await cleanup(true);amsg(n<0?'Error al borrar':n+' sala(s) borradas')},
-acreateI:async()=>{const c=cfg();if(!okc(c))return;await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'impostor',adm:true,host:me,cfg:c,state:'lobby',players:{},created:Date.now()});LS.imp_s=cd;enter(cd)},
+acreateI:async()=>{const c=cfg();if(!okc(c))return;await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'impostor',kind:GK==='datos'?'datos':'',adm:true,host:me,cfg:c,state:'lobby',players:{},created:Date.now()});LS.imp_s=cd;enter(cd)},
 acreateM:async()=>{const n=+g('n'),t=+g('t');if(n<2||n>20)return alert('Entre 2 y 20 equipos');await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'mimica',adm:true,host:me,cfg:{n,t},state:'lobby',round:1,playing:'',curScore:0,lastTurn:null,teams:{},created:Date.now()});LS.imp_s=cd;enterM(cd)},
 abot:()=>{const ps=room.players,ids=Object.keys(ps);if(ids.length>=room.cfg.n)return alert('Sala llena');const n=ids.filter(i=>ps[i].bot).length+1;updateDoc(ref(),{['players.bot'+Date.now().toString(36)]:{name:'Prueba '+n,bot:true}})},
 mbot:()=>{const ts=room.teams,ids=Object.keys(ts);if(ids.length>=room.cfg.n)return alert('Sala llena');const n=ids.filter(i=>ts[i].bot).length+1;updateDoc(ref(),{['teams.bot'+Date.now().toString(36)]:{name:'Prueba '+n,score:0,round:0,bot:true}})},
@@ -822,6 +822,572 @@ setInterval(()=>{
  if(room.mode==='time'&&left<=0){if(e)e.textContent=mmss(r);if(r<=0&&!FM.done&&FM.sa===room.startAt){fFinish();return}}
  if(FM.sa===room.startAt&&key!==FM.key){FM.key=key;fRender()}
 },200);
+// ===== Dato falso =====
+let GK='imp';const FU=new Set();
+const fmtN=n=>n>=10000?n.toLocaleString('es-ES'):String(n);
+const jit=t=>{const d=t>40?[1,2,3,4,10,-1,-2,-3,-4,-10]:[1,2,3,-1,-2,-3];let f;do{f=t+d[rnd(d.length)]}while(f===t||f<=0);return f};
+const jity=t=>{let f;do{f=t+(rnd(2)?1:-1)*(2+rnd(14))}while(f===t);return f};
+const jitr=t=>{const st=Math.pow(10,Math.max(0,String(t).length-3));let f;do{f=Math.round(t*(1+(rnd(2)?1:-1)*(0.04+rnd(14)/100))/st)*st}while(f===t||f<=0);return f};
+const CAP=`Albania|Tirana|e
+Alemania|Berlín|e
+Andorra|Andorra la Vieja|e
+Austria|Viena|e
+Bélgica|Bruselas|e
+Bielorrusia|Minsk|e
+Bosnia y Herzegovina|Sarajevo|e
+Bulgaria|Sofía|e
+Chipre|Nicosia|e
+Croacia|Zagreb|e
+Dinamarca|Copenhague|e
+Eslovaquia|Bratislava|e
+Eslovenia|Liubliana|e
+España|Madrid|e
+Estonia|Tallin|e
+Finlandia|Helsinki|e
+Francia|París|e
+Grecia|Atenas|e
+Hungría|Budapest|e
+Irlanda|Dublín|e
+Islandia|Reikiavik|e
+Italia|Roma|e
+Kosovo|Pristina|e
+Letonia|Riga|e
+Liechtenstein|Vaduz|e
+Lituania|Vilna|e
+Luxemburgo|Luxemburgo|e
+Macedonia del Norte|Skopie|e
+Malta|La Valeta|e
+Moldavia|Chisináu|e
+Montenegro|Podgorica|e
+Noruega|Oslo|e
+Países Bajos|Ámsterdam|e
+Polonia|Varsovia|e
+Portugal|Lisboa|e
+Reino Unido|Londres|e
+República Checa|Praga|e
+Rumanía|Bucarest|e
+Rusia|Moscú|e
+Serbia|Belgrado|e
+Suecia|Estocolmo|e
+Suiza|Berna|e
+Ucrania|Kiev|e
+Afganistán|Kabul|a
+Arabia Saudí|Riad|a
+Armenia|Ereván|a
+Azerbaiyán|Bakú|a
+Baréin|Manama|a
+Bangladés|Daca|a
+Bután|Timbu|a
+Camboya|Nom Pen|a
+Catar|Doha|a
+China|Pekín|a
+Corea del Norte|Pionyang|a
+Corea del Sur|Seúl|a
+Emiratos Árabes Unidos|Abu Dabi|a
+Filipinas|Manila|a
+Georgia|Tiflis|a
+India|Nueva Delhi|a
+Indonesia|Yakarta|a
+Irak|Bagdad|a
+Irán|Teherán|a
+Japón|Tokio|a
+Jordania|Amán|a
+Kazajistán|Astaná|a
+Kirguistán|Biskek|a
+Kuwait|Kuwait|a
+Laos|Vientián|a
+Líbano|Beirut|a
+Malasia|Kuala Lumpur|a
+Maldivas|Malé|a
+Mongolia|Ulán Bator|a
+Nepal|Katmandú|a
+Omán|Mascate|a
+Pakistán|Islamabad|a
+Siria|Damasco|a
+Tailandia|Bangkok|a
+Tayikistán|Dusambé|a
+Turkmenistán|Asjabad|a
+Turquía|Ankara|a
+Uzbekistán|Taskent|a
+Vietnam|Hanói|a
+Yemen|Saná|a
+Angola|Luanda|f
+Argelia|Argel|f
+Benín|Porto Novo|f
+Botsuana|Gaborone|f
+Burkina Faso|Uagadugú|f
+Cabo Verde|Praia|f
+Camerún|Yaundé|f
+Chad|Yamena|f
+Costa de Marfil|Yamusukro|f
+Egipto|El Cairo|f
+Eritrea|Asmara|f
+Etiopía|Adís Abeba|f
+Gabón|Libreville|f
+Gambia|Banjul|f
+Ghana|Acra|f
+Guinea|Conakri|f
+Guinea Ecuatorial|Malabo|f
+Kenia|Nairobi|f
+Lesoto|Maseru|f
+Liberia|Monrovia|f
+Libia|Trípoli|f
+Madagascar|Antananarivo|f
+Malaui|Lilongüe|f
+Malí|Bamako|f
+Marruecos|Rabat|f
+Mauricio|Port Louis|f
+Mauritania|Nuakchot|f
+Mozambique|Maputo|f
+Namibia|Windhoek|f
+Níger|Niamey|f
+Nigeria|Abuya|f
+Ruanda|Kigali|f
+Senegal|Dakar|f
+Sierra Leona|Freetown|f
+Somalia|Mogadiscio|f
+Sudáfrica|Pretoria|f
+Sudán|Jartum|f
+Sudán del Sur|Yuba|f
+Tanzania|Dodoma|f
+Togo|Lomé|f
+Túnez|Túnez|f
+Uganda|Kampala|f
+Zambia|Lusaka|f
+Zimbabue|Harare|f
+Argentina|Buenos Aires|m
+Bahamas|Nasáu|m
+Belice|Belmopán|m
+Brasil|Brasilia|m
+Canadá|Ottawa|m
+Chile|Santiago|m
+Colombia|Bogotá|m
+Costa Rica|San José|m
+Cuba|La Habana|m
+Ecuador|Quito|m
+El Salvador|San Salvador|m
+Estados Unidos|Washington D. C.|m
+Guatemala|Ciudad de Guatemala|m
+Guyana|Georgetown|m
+Haití|Puerto Príncipe|m
+Honduras|Tegucigalpa|m
+Jamaica|Kingston|m
+México|Ciudad de México|m
+Nicaragua|Managua|m
+Panamá|Ciudad de Panamá|m
+Paraguay|Asunción|m
+Perú|Lima|m
+República Dominicana|Santo Domingo|m
+Surinam|Paramaribo|m
+Trinidad y Tobago|Puerto España|m
+Uruguay|Montevideo|m
+Venezuela|Caracas|m
+Australia|Canberra|o
+Fiyi|Suva|o
+Nueva Zelanda|Wellington|o
+Papúa Nueva Guinea|Port Moresby|o
+Samoa|Apia|o
+Tonga|Nukualofa|o
+Vanuatu|Port Vila|o
+Dominica|Roseau|m
+Granada|Saint George's|m
+Barbados|Bridgetown|m
+Santa Lucía|Castries|m
+Antigua y Barbuda|Saint John's|m
+Brunéi|Bandar Seri Begawan|a
+Singapur|Singapur|a
+Timor Oriental|Dili|a
+Birmania|Naipyidó|a
+Comoras|Moroni|f
+Seychelles|Victoria|f
+Palaos|Ngerulmud|o`;
+const EL=`hidrógeno|H|1
+helio|He|2
+litio|Li|3
+berilio|Be|4
+boro|B|5
+carbono|C|6
+nitrógeno|N|7
+oxígeno|O|8
+flúor|F|9
+neón|Ne|10
+sodio|Na|11
+magnesio|Mg|12
+aluminio|Al|13
+silicio|Si|14
+fósforo|P|15
+azufre|S|16
+cloro|Cl|17
+argón|Ar|18
+potasio|K|19
+calcio|Ca|20
+titanio|Ti|22
+cromo|Cr|24
+manganeso|Mn|25
+hierro|Fe|26
+cobalto|Co|27
+níquel|Ni|28
+cobre|Cu|29
+zinc|Zn|30
+bromo|Br|35
+kriptón|Kr|36
+plata|Ag|47
+estaño|Sn|50
+yodo|I|53
+xenón|Xe|54
+wolframio|W|74
+platino|Pt|78
+oro|Au|79
+mercurio|Hg|80
+plomo|Pb|82
+uranio|U|92`;
+const DS=[
+['La capital de {0} es {1}.','p',1,2,CAP],
+['El símbolo químico del {0} es {1}.','p',1,3,EL],
+['El número atómico del {0} es {2}.','n',2,-1,EL],
+['{0} {1}.','y',1,-1,`Cristóbal Colón llegó a América en|1492
+La Revolución Francesa comenzó en|1789
+El ser humano pisó la Luna por primera vez en|1969
+La Primera Guerra Mundial empezó en|1914
+La Segunda Guerra Mundial terminó en|1945
+Constantinopla cayó en manos otomanas en|1453
+Estados Unidos declaró su independencia en|1776
+El Titanic se hundió en|1912
+La batalla de Waterloo fue en|1815
+La Revolución Rusa fue en|1917
+La Guerra Civil Española comenzó en|1936
+Franco murió en|1975
+La Constitución española se aprobó en|1978
+España entró en la Comunidad Europea en|1986
+El euro empezó a circular en|2002
+Los Juegos Olímpicos de Barcelona fueron en|1992
+España ganó el Mundial de fútbol en|2010
+La Expo de Sevilla se celebró en|1992
+La Armada Invencible zarpó en|1588
+Napoleón se coronó emperador en|1804
+Magallanes y Elcano completaron la primera vuelta al mundo en|1522
+Se construyó el Muro de Berlín en|1961
+El muro de Berlín cayó en|1989
+El accidente nuclear de Chernóbil fue en|1986
+Los atentados del 11 de septiembre fueron en|2001
+El primer iPhone salió en|2007
+Wikipedia se fundó en|2001
+Facebook se fundó en|2004
+YouTube se fundó en|2005
+Graham Bell patentó el teléfono en|1876
+Los hermanos Wright hicieron su primer vuelo en|1903
+Fleming descubrió la penicilina en|1928
+Darwin publicó El origen de las especies en|1859
+La peste negra llegó a Europa en|1347
+Se aprobó la Declaración Universal de los Derechos Humanos en|1948
+Se fundó la ONU en|1945
+Se celebraron los primeros Juegos Olímpicos modernos en|1896
+Se jugó el primer Mundial de fútbol en|1930
+Se lanzó el Sputnik en|1957
+Yuri Gagarin viajó al espacio en|1961
+Cayó el Imperio romano de Occidente en|476
+La batalla de Hastings fue en|1066
+Carlomagno fue coronado emperador en|800
+El Gran Incendio de Londres fue en|1666
+El terremoto de Lisboa fue en|1755
+México inició su independencia en|1810
+Argentina declaró su independencia en|1816
+Brasil declaró su independencia en|1822
+Chile proclamó su independencia en|1818
+Se lanzó el telescopio espacial Hubble en|1990
+Se descubrió Plutón en|1930
+Se firmó el Tratado de Maastricht en|1992
+La Guerra de los Cien Años empezó en|1337
+La batalla de Lepanto fue en|1571
+La Paz de Westfalia se firmó en|1648
+La batalla de Trafalgar fue en|1805
+La guerra de la Independencia española empezó en|1808
+Las Cortes de Cádiz aprobaron la Constitución en|1812
+España perdió Cuba y Filipinas en|1898
+Se proclamó la Segunda República española en|1931
+La Guerra Civil Española terminó en|1939
+La Unión Soviética se disolvió en|1991
+Alemania se reunificó en|1990
+Se inauguró la Torre Eiffel en|1889
+Se inauguró el canal de Suez en|1869
+Se inauguró el canal de Panamá en|1914
+Se descubrió la tumba de Tutankamón en|1922
+Einstein publicó la relatividad especial en|1905
+Se fundó Google en|1998
+Cervantes publicó la primera parte del Quijote en|1605
+Cervantes murió en|1616
+Picasso nació en|1881
+Se celebraron los Juegos Olímpicos de París en|2024`],
+['{0} metros de altura.','r',1,-1,`El Everest mide {n}|8849
+El K2 mide {n}|8611
+El Mont Blanc mide {n}|4806
+El Teide mide {n}|3715
+El Aneto mide {n}|3404
+El Mulhacén mide {n}|3479
+El Kilimanjaro mide {n}|5895
+El Aconcagua mide {n}|6961
+El monte Fuji mide {n}|3776
+La Torre Eiffel mide unos {n}|330
+El Burj Khalifa mide {n}|828`],
+['{0}','r',1,-1,`El Ebro tiene unos {n} kilómetros de longitud.|910
+El Tajo tiene unos {n} kilómetros de longitud.|1007
+El Duero tiene unos {n} kilómetros de longitud.|897
+El Guadalquivir tiene unos {n} kilómetros de longitud.|657
+El Danubio tiene unos {n} kilómetros de longitud.|2850
+El Nilo tiene unos {n} kilómetros de longitud.|6650
+El Rin tiene unos {n} kilómetros de longitud.|1230
+El Sena tiene unos {n} kilómetros de longitud.|777
+El Támesis tiene unos {n} kilómetros de longitud.|346
+La luz viaja a unos {n} kilómetros por segundo.|300000
+El sonido viaja a unos {n} metros por segundo en el aire.|343
+La Luna está a unos {n} kilómetros de la Tierra.|384000
+Marte tarda {n} días terrestres en dar una vuelta al Sol.|687
+La Tierra gira a unos {n} km/h en el ecuador.|1670
+La Vía Láctea mide unos {n} años luz de diámetro.|100000
+La canasta de baloncesto está a {n} centímetros del suelo.|305
+El Elbrús mide unos {n} metros de altura.|5642
+El Matterhorn mide unos {n} metros de altura.|4478
+El Etna mide unos {n} metros de altura.|3357
+El Empire State Building mide unos {n} metros hasta la antena.|443
+La Gran Pirámide de Guiza medía originalmente unos {n} metros de altura.|146
+El Volga tiene unos {n} kilómetros de longitud.|3530
+El Misisipi tiene unos {n} kilómetros de longitud.|3730
+El Loira tiene unos {n} kilómetros de longitud.|1006
+España tiene una superficie de unos {n} kilómetros cuadrados.|506000
+La Gran Muralla China mide más de {n} kilómetros.|21000
+El Canal de Panamá mide unos {n} kilómetros de largo.|80`],
+['{0}.','n',1,-1,`Un adulto tiene {n} huesos|206
+Un adulto tiene {n} dientes permanentes contando las muelas del juicio|32
+El cráneo humano está formado por {n} huesos|22
+El ser humano tiene {n} pares de costillas|12
+Cada célula humana tiene {n} cromosomas|46
+La temperatura normal del cuerpo humano ronda los {n} °C|37
+Un adulto tiene unos {n} litros de sangre|5
+El corazón en reposo late unos {n} veces por minuto|70
+Los niños tienen {n} dientes de leche|20
+El intestino delgado mide unos {n} metros|6
+La lengua de una jirafa puede medir unos {n} centímetros|45
+Los pulpos tienen {n} corazones|3
+Las jirafas tienen {n} vértebras en el cuello|7
+Las arañas tienen {n} patas|8
+Los insectos tienen {n} patas|6
+Un gato adulto tiene {n} dientes|30
+Un perro adulto tiene {n} dientes|42
+El guepardo alcanza unos {n} km/h|110
+La ballena azul puede medir unos {n} metros|30
+Un gato tiene {n} dedos en total|18
+La gestación del elefante dura unos {n} meses|22
+El colibrí bate las alas unas {n} veces por segundo|50
+Las abejas obreras viven unas {n} semanas en verano|6
+La tortuga gigante puede vivir más de {n} años|150
+El avestruz puede correr hasta {n} km/h|70
+La Luna tarda unos {n} días en dar una vuelta a la Tierra|27
+La Tierra está a unos {n} millones de kilómetros del Sol|150
+Un día en Júpiter dura unas {n} horas|10
+Un año en Mercurio dura {n} días terrestres|88
+Un año en Venus dura {n} días terrestres|225
+Un día en Venus dura unos {n} días terrestres|243
+Neptuno tarda unos {n} años terrestres en orbitar el Sol|165
+Júpiter tarda unos {n} años terrestres en orbitar el Sol|12
+El agua hierve a {n} °C al nivel del mar|100
+Un equipo de fútbol juega con {n} jugadores en el campo|11
+Un equipo de baloncesto tiene {n} jugadores en pista|5
+Un equipo de balonmano tiene {n} jugadores en pista|7
+Un equipo de voleibol tiene {n} jugadores en pista|6
+Un equipo de rugby tiene {n} jugadores en el campo|15
+Un partido de rugby dura {n} minutos|80
+Una maratón mide unos {n} kilómetros|42
+Una piscina olímpica mide {n} metros de largo|50
+Una pista de atletismo mide {n} metros por vuelta|400
+Un campo de golf estándar tiene {n} hoyos|18
+El tenis tiene {n} torneos de Grand Slam|4
+El Tour de Francia suele tener {n} etapas|21
+Un tablero de ajedrez tiene {n} casillas|64
+Un equipo de béisbol tiene {n} jugadores en defensa|9
+Un partido de fútbol dura {n} minutos sin contar la prórroga|90
+España tiene {n} comunidades autónomas|17
+Febrero tiene {n} días en un año normal|28
+La Tierra tarda {n} días en dar la vuelta al Sol|365
+Un piano tiene {n} teclas|88
+Una guitarra española tiene {n} cuerdas|6
+El alfabeto español tiene {n} letras|27
+Un cubo tiene {n} aristas|12
+Un cubo tiene {n} vértices|8
+Un hexágono tiene {n} lados|6
+Los ángulos de un triángulo suman {n} grados|180
+Una persona respira unas {n} veces por minuto en reposo|16
+El esqueleto de un bebé tiene unos {n} huesos|300
+Las dos manos juntas tienen {n} huesos|54
+La columna vertebral tiene {n} vértebras|33
+El corazón humano tiene {n} cavidades|4
+Los elefantes duermen unas {n} horas al día|4
+El león duerme hasta {n} horas al día|20
+Hay {n} signos del zodiaco|12
+Cada jugador de ajedrez empieza con {n} piezas|16
+Una baraja española tiene {n} cartas|40
+Un dominó tiene {n} fichas|28
+Un cubo de Rubik clásico tiene {n} cuadraditos de color|54
+La bandera de Estados Unidos tiene {n} franjas|13
+Alemania tiene {n} estados federados|16
+Canadá tiene {n} provincias|10
+La Unión Europea tiene {n} países miembros|27
+Los dinosaurios no avianos se extinguieron hace unos {n} millones de años|66`],
+['{0} {1}.','p',1,-1,`La bombilla incandescente fue comercializada por|Thomas Edison
+La teoría de la relatividad fue formulada por|Albert Einstein
+La ley de la gravitación universal se atribuye a|Isaac Newton
+La teoría de la evolución por selección natural fue propuesta por|Charles Darwin
+La penicilina fue descubierta por|Alexander Fleming
+La pasteurización lleva el nombre de|Louis Pasteur
+El heliocentrismo fue defendido por|Nicolás Copérnico
+La tabla periódica fue ordenada por|Dmitri Mendeléyev
+La radiactividad fue estudiada por|Marie Curie
+La imprenta de tipos móviles se popularizó en Europa gracias a|Johannes Gutenberg`],
+['{0} está en {1}.','p',1,-1,`La Alhambra|Granada
+La Sagrada Familia|Barcelona
+La Mezquita-Catedral|Córdoba
+El acueducto romano|Segovia
+La Giralda|Sevilla
+El Museo del Prado|Madrid
+El Museo Guggenheim|Bilbao
+La Ciudad de las Artes y las Ciencias|Valencia
+La Torre de Hércules|A Coruña
+El Coliseo|Roma
+La Torre Eiffel|París
+El Big Ben|Londres`],
+['{0} usa como moneda {1}.','p',1,-1,`Japón|el yen
+Reino Unido|la libra esterlina
+Estados Unidos|el dólar estadounidense
+Suiza|el franco suizo
+Rusia|el rublo
+India|la rupia india
+México|el peso mexicano
+Brasil|el real
+Suecia|la corona sueca
+Polonia|el esloti
+Turquía|la lira turca
+Corea del Sur|el won surcoreano`],
+['{0} fue escrito por {1}.','p',1,-1,`Don Quijote de la Mancha|Miguel de Cervantes
+Cien años de soledad|Gabriel García Márquez
+Romeo y Julieta|William Shakespeare
+La Odisea|Homero
+El Principito|Antoine de Saint-Exupéry
+1984|George Orwell
+Los miserables|Victor Hugo
+La Divina Comedia|Dante Alighieri
+Crimen y castigo|Fiódor Dostoyevski
+Guerra y paz|León Tolstói
+Don Juan Tenorio|José Zorrilla
+La casa de Bernarda Alba|Federico García Lorca
+Platero y yo|Juan Ramón Jiménez
+Moby Dick|Herman Melville
+Frankenstein|Mary Shelley
+Drácula|Bram Stoker
+Orgullo y prejuicio|Jane Austen
+Harry Potter y la piedra filosofal|J. K. Rowling
+El Señor de los Anillos|J. R. R. Tolkien
+Fahrenheit 451|Ray Bradbury
+Rayuela|Julio Cortázar
+Pedro Páramo|Juan Rulfo
+La sombra del viento|Carlos Ruiz Zafón
+Veinte poemas de amor y una canción desesperada|Pablo Neruda
+Fuenteovejuna|Lope de Vega
+La vida es sueño|Calderón de la Barca
+Rimas y leyendas|Gustavo Adolfo Bécquer
+Niebla|Miguel de Unamuno
+El árbol de la ciencia|Pío Baroja
+La Regenta|Leopoldo Alas «Clarín»
+Los pilares de la Tierra|Ken Follett
+El código Da Vinci|Dan Brown
+Alicia en el país de las maravillas|Lewis Carroll
+La isla del tesoro|Robert Louis Stevenson
+Veinte mil leguas de viaje submarino|Julio Verne
+La guerra de los mundos|H. G. Wells
+Pinocho|Carlo Collodi
+Las aventuras de Tom Sawyer|Mark Twain
+Cuento de Navidad|Charles Dickens
+El nombre de la rosa|Umberto Eco
+El perfume|Patrick Süskind
+El viejo y el mar|Ernest Hemingway
+El gran Gatsby|F. Scott Fitzgerald
+Matar a un ruiseñor|Harper Lee`],
+['{0} fue pintado por {1}.','p',1,-1,`La Gioconda|Leonardo da Vinci
+Las Meninas|Diego Velázquez
+El Guernica|Pablo Picasso
+La noche estrellada|Vincent van Gogh
+La persistencia de la memoria|Salvador Dalí
+El grito|Edvard Munch
+El jardín de las delicias|El Bosco
+Los fusilamientos del 3 de mayo|Francisco de Goya
+El nacimiento de Venus|Sandro Botticelli
+La última cena|Leonardo da Vinci
+La ronda de noche|Rembrandt
+Las hilanderas|Diego Velázquez
+El beso|Gustav Klimt
+Los girasoles|Vincent van Gogh
+La joven de la perla|Johannes Vermeer`],
+['{0} fue compuesto por {1}.','p',1,-1,`Las cuatro estaciones|Antonio Vivaldi
+La flauta mágica|Wolfgang Amadeus Mozart
+La Quinta Sinfonía|Ludwig van Beethoven
+El lago de los cisnes|Piotr Ilich Chaikovski
+El Bolero|Maurice Ravel
+Carmen|Georges Bizet
+La Traviata|Giuseppe Verdi
+El Danubio azul|Johann Strauss hijo
+Para Elisa|Ludwig van Beethoven
+El Concierto de Aranjuez|Joaquín Rodrigo
+Rapsodia en azul|George Gershwin
+El Cascanueces|Piotr Ilich Chaikovski
+Claro de luna|Claude Debussy
+Los Planetas|Gustav Holst
+La Pasión según San Mateo|Johann Sebastian Bach`],
+['{0}','x',0,-1,`Los pulpos tienen la sangre de color azul.|Los pulpos tienen la sangre de color verde.
+El corazón del camarón está en su cabeza.|El corazón del camarón está en su cola.
+El Everest sigue creciendo unos milímetros cada año.|El Everest se va hundiendo unos milímetros cada año.
+La Gran Muralla China no se distingue a simple vista desde la Luna.|La Gran Muralla China se distingue a simple vista desde la Luna.
+El Sahara es el mayor desierto cálido del mundo.|El Gobi es el mayor desierto cálido del mundo.
+El océano Pacífico es el más grande del planeta.|El océano Atlántico es el más grande del planeta.
+El Amazonas es el río más caudaloso del mundo.|El Nilo es el río más caudaloso del mundo.
+Rusia es el país más grande del mundo por superficie.|Canadá es el país más grande del mundo por superficie.
+El Vaticano es el país más pequeño del mundo.|Mónaco es el país más pequeño del mundo.
+El chino mandarín es la lengua materna más hablada del mundo.|El inglés es la lengua materna más hablada del mundo.
+El diamante es la sustancia natural más dura que se conoce.|El cuarzo es la sustancia natural más dura que se conoce.
+El mercurio es el único metal líquido a temperatura ambiente.|El plomo es el único metal líquido a temperatura ambiente.
+Los tomates son botánicamente una fruta.|Los tomates son botánicamente un tubérculo.
+La Antártida es el continente más seco del planeta.|Australia es el continente más seco del planeta.
+El Quijote se publicó en dos partes.|El Quijote se publicó en tres partes.
+Los gatos pueden girar las orejas casi 180 grados.|Los gatos pueden girar las orejas unos 45 grados.
+La luz del Sol tarda unos 8 minutos en llegar a la Tierra.|La luz del Sol tarda unos 20 minutos en llegar a la Tierra.
+Los relámpagos son más calientes que la superficie del Sol.|Los relámpagos son más fríos que la superficie del Sol.
+El camello almacena grasa en sus jorobas.|El camello almacena agua en sus jorobas.
+El koala se alimenta casi solo de hojas de eucalipto.|El koala se alimenta casi solo de hojas de bambú.
+El ornitorrinco es un mamífero que pone huevos.|El ornitorrinco es un reptil que pone huevos.
+El oso polar tiene la piel negra bajo el pelaje.|El oso polar tiene la piel rosada bajo el pelaje.
+Los murciélagos no son ciegos.|Los murciélagos son ciegos.
+El toro embiste por el movimiento del capote, no por el color rojo.|El toro embiste porque el color rojo le enfurece.
+Los rayos pueden caer más de una vez en el mismo sitio.|Los rayos nunca caen dos veces en el mismo sitio.
+Las personas usamos prácticamente todo el cerebro, no solo el 10 %.|Las personas solo usamos el 10 % del cerebro.
+Los primeros humanos modernos aparecieron en África.|Los primeros humanos modernos aparecieron en Asia.`]
+].map(([t,m,f,g,r])=>({t,m,f,g,rows:r.split('\n').map(x=>{const a=x.split('|');a[3]=(a[1]||'')[0];return a})}));
+function dsFact(d){const r=d.rows[rnd(d.rows.length)];let tv=r[d.f],fv;
+ if(d.m==='x')return{r:r[0],f:r[1]};
+ if(d.m==='p'){let pool=d.rows.filter(x=>x[d.f]!==tv&&(d.g<0||x[d.g]===r[d.g]));if(!pool.length)pool=d.rows.filter(x=>x[d.f]!==tv);fv=pool[rnd(pool.length)][d.f]}
+ else{const n=+tv;fv=fmtN(d.m==='y'?jity(n):d.m==='r'?jitr(n):jit(n));tv=fmtN(n)}
+ const fill=v=>d.t.replace(/\{(\d)\}/g,(_,i)=>+i===d.f?v:r[+i]).replace('{n}',v);
+ return{r:fill(tv),f:fill(fv)}}
+const MG=[
+ ()=>{const a=6+rnd(14),b=3+rnd(10),t=a*b;return{r:`${a} × ${b} = ${t}`,f:`${a} × ${b} = ${jit(t)}`}},
+ ()=>{const a=11+rnd(25),t=a*a;return{r:`${a} al cuadrado es ${t}.`,f:`${a} al cuadrado es ${jit(t)}.`}},
+ ()=>{const a=100+rnd(800),b=100+rnd(800),t=a+b;return{r:`${a} + ${b} = ${t}`,f:`${a} + ${b} = ${jit(t)}`}},
+ ()=>{const a=20+rnd(480),t=a*2;return{r:`El doble de ${a} es ${t}.`,f:`El doble de ${a} es ${jit(t)}.`}},
+ ()=>{const t=10+rnd(150),a=t*2;return{r:`La mitad de ${a} es ${t}.`,f:`La mitad de ${a} es ${jit(t)}.`}},
+ ()=>{const p=[10,20,25,50][rnd(4)],a=(1+rnd(20))*20,t=a*p/100;return{r:`El ${p}% de ${a} es ${t}.`,f:`El ${p}% de ${a} es ${jit(t)}.`}},
+ ()=>{const t=3+rnd(18),a=t*t;return{r:`La raíz cuadrada de ${a} es ${t}.`,f:`La raíz cuadrada de ${a} es ${jit(t)}.`}},
+ ()=>{const a=2+rnd(9),t=a*a*a;return{r:`${a} al cubo es ${t}.`,f:`${a} al cubo es ${jit(t)}.`}}
+];
+const FAM=[...DS.map(d=>()=>dsFact(d)),()=>MG[rnd(MG.length)]()];
+function mkD(){if(FU.size>800)FU.clear();let f;for(let i=0;i<10;i++){f=FAM[rnd(FAM.length)]();if(!FU.has(f.r)){FU.add(f.r);break}}return{w:f.r,hint:'',fake:f.f}}
+const isD=()=>!!(/^l/.test(S.scr)?L&&L.fake:room&&room.kind==='datos');
+Object.assign(A,{igo:()=>{GK='imp';go('game')},dgo:()=>{GK='datos';go('game')},adgo:()=>{admEl.classList.remove('open');GK='datos';go('aimp')}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
 const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='banderas'){if((d.players&&d.players[me])||d.host===me)enterF(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
