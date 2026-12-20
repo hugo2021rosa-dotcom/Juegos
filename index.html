@@ -69,6 +69,7 @@ label{font-size:.85rem;opacity:.8}
 .cell{aspect-ratio:1;border-radius:16px;background:var(--c);color:#fff;font-size:3.2rem;font-weight:800;border:2px solid #3b3f9a;padding:0}
 .cell.X{color:var(--a)}.cell.O{color:#ff7ad9}.cell.old{opacity:.4}.cell.hl{background:#167a4a;border-color:#2ee59d;opacity:1}
 .lv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}.lv .btn{margin:0}
+.flag{width:100%;max-width:320px;display:block;margin:12px auto;border-radius:10px;border:1px solid #3b3f9a;background:#fff;min-height:60px;object-fit:contain}
 </style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img id="qrimg" src="qr.png?v=3" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
 <div id="adm"><div class="pn" id="admpn"></div><button class="tb" id="atb" aria-label="Admin">⚙</button></div>
 <div id="zoom"><img src="qr.png?v=3" alt="QR grande"></div>
@@ -278,7 +279,7 @@ const cfgForm=()=>`<label>Número de jugadores</label><input id="n" type="number
 const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
 
 const V={
-home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div></div>`,
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="go" data-v="game"><span>🕵️</span>Impostor</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div></div>`,
 game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>🕵️ Impostor</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
@@ -305,7 +306,7 @@ function go(s){S={scr:s};lock=0;render()}
 function render(){$.innerHTML=V[S.scr]()}
 
 function enter(cd){code=cd;S={scr:'room'};unsub&&unsub();unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();const k=room.state+room.round;if(k!==pk){pk=k;reveal=false}if(S.scr==='room')render()});render()}
-function leave(){unsub&&unsub();unsub=room=code=null;LS.removeItem('imp_s');go('home')}
+function leave(){funsub&&funsub();funsub=null;unsub&&unsub();unsub=room=code=null;LS.removeItem('imp_s');go('home')}
 
 async function create(){
  const name=g('nm').trim(),c=cfg();if(!name)return alert('Pon tu nombre');if(!okc(c))return;
@@ -479,7 +480,7 @@ amim:()=>bk('home')+`<h2>👁 Sala Adivina (admin)</h2><p class="c">No participa
 });
 const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('juegos:'+x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const admEl=document.getElementById('adm'),admPn=document.getElementById('admpn');
-function admDraw(){admPn.innerHTML=admMode==='ok'?`<b>⚙ Modo admin</b><button class="btn" data-a="aimpgo">🕵️ Crear sala Impostor</button><button class="btn" data-a="amimgo">🎭 Crear sala Adivina</button><button class="btn s" data-a="aclean">🧹 Borrar salas de más de 8 h</button><button class="btn s" data-a="acleanall">🗑 Borrar todas las salas</button><button class="btn s" data-a="alogout">Cerrar sesión</button><p style="font-size:.8rem;opacity:.7">Las salas de más de 8 h se borran solas al abrir la app.</p><div id="amsg" class="c"></div>`:admMode==='set'?`<b>Crea tu contraseña de admin</b><input id="apw" type="password" placeholder="Contraseña (mín. 4)"><button class="btn" data-a="aset">Guardar y entrar</button>`:admMode==='lock'?`<b>Modo admin</b><input id="apw" type="password" placeholder="Contraseña"><button class="btn" data-a="alogin">Entrar</button>`:'<p class="c">Cargando…</p>'}
+function admDraw(){admPn.innerHTML=admMode==='ok'?`<b>⚙ Modo admin</b><button class="btn" data-a="aimpgo">🕵️ Crear sala Impostor</button><button class="btn" data-a="amimgo">🎭 Crear sala Adivina</button><button class="btn" data-a="afgo">🏳️ Crear sala Banderas</button><button class="btn s" data-a="aclean">🧹 Borrar salas de más de 8 h</button><button class="btn s" data-a="acleanall">🗑 Borrar todas las salas</button><button class="btn s" data-a="alogout">Cerrar sesión</button><p style="font-size:.8rem;opacity:.7">Las salas de más de 8 h se borran solas al abrir la app.</p><div id="amsg" class="c"></div>`:admMode==='set'?`<b>Crea tu contraseña de admin</b><input id="apw" type="password" placeholder="Contraseña (mín. 4)"><button class="btn" data-a="aset">Guardar y entrar</button>`:admMode==='lock'?`<b>Modo admin</b><input id="apw" type="password" placeholder="Contraseña"><button class="btn" data-a="alogin">Entrar</button>`:'<p class="c">Cargando…</p>'}
 document.getElementById('atb').onclick=async()=>{const o=!admEl.classList.contains('open');sd.classList.remove('open');admEl.classList.toggle('open',o);if(!o)return;admMode='';admDraw();try{const r=await getDoc(doc(db,'_t','_admin'));admH=r.exists()?r.data().h:'';admMode=!admH?'set':(LS.imp_adm===admH?'ok':'lock')}catch(e){admMode='lock'}admDraw()};
 admEl.onclick=e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)};
 const amsg=t=>{const m=document.getElementById('amsg');if(m)m.textContent=t};
@@ -555,7 +556,273 @@ trematch:()=>updateDoc(ref(),{state:'play',b:Array(9).fill(''),qX:[],qO:[],turn:
 texit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();try{if(R.host===me)await deleteDoc(doc(db,'salas',c));else await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}catch(e){}}
 });
 setInterval(()=>{if(S.scr==='tplay'&&TG&&TG.mode==='bot'&&!TG.G.win){const t=document.getElementById('tt');if(t)t.textContent=fmtT(Date.now()-TG.t0)}},100);
+// ===== Banderas =====
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const FL=`af|Afganistán
+al|Albania
+de|Alemania
+ad|Andorra
+ao|Angola
+ag|Antigua y Barbuda
+sa|Arabia Saudí|Arabia Saudita
+dz|Argelia
+ar|Argentina
+am|Armenia
+au|Australia
+at|Austria
+az|Azerbaiyán
+bs|Bahamas
+bh|Baréin|Bahrein
+bd|Bangladés|Bangladesh
+bb|Barbados
+be|Bélgica
+bz|Belice
+bj|Benín
+by|Bielorrusia|Belarus
+mm|Birmania|Myanmar
+bo|Bolivia
+ba|Bosnia y Herzegovina|Bosnia
+bw|Botsuana|Botswana
+br|Brasil
+bn|Brunéi|Brunei
+bg|Bulgaria
+bf|Burkina Faso
+bi|Burundi
+bt|Bután
+cv|Cabo Verde
+kh|Camboya
+cm|Camerún
+ca|Canadá
+qa|Catar|Qatar
+td|Chad
+cl|Chile
+cn|China
+cy|Chipre
+va|Ciudad del Vaticano|Vaticano
+co|Colombia
+km|Comoras
+cg|Congo|República del Congo
+kp|Corea del Norte
+kr|Corea del Sur
+ci|Costa de Marfil
+cr|Costa Rica
+hr|Croacia
+cu|Cuba
+dk|Dinamarca
+dm|Dominica
+ec|Ecuador
+eg|Egipto
+sv|El Salvador
+ae|Emiratos Árabes Unidos|Emiratos|EAU
+er|Eritrea
+sk|Eslovaquia
+si|Eslovenia
+es|España
+us|Estados Unidos|EEUU|EE.UU.|USA|Estados Unidos de América
+ee|Estonia
+sz|Esuatini|Suazilandia
+et|Etiopía
+ph|Filipinas
+fi|Finlandia
+fj|Fiyi
+fr|Francia
+ga|Gabón
+gm|Gambia
+ge|Georgia
+gh|Ghana
+gd|Granada
+gr|Grecia
+gt|Guatemala
+gn|Guinea
+gq|Guinea Ecuatorial
+gw|Guinea-Bisáu|Guinea Bisau
+gy|Guyana
+ht|Haití
+hn|Honduras
+hu|Hungría
+in|India
+id|Indonesia
+iq|Irak
+ir|Irán
+ie|Irlanda
+is|Islandia
+mh|Islas Marshall
+sb|Islas Salomón
+il|Israel
+it|Italia
+jm|Jamaica
+jp|Japón
+jo|Jordania
+kz|Kazajistán
+ke|Kenia
+kg|Kirguistán
+ki|Kiribati
+xk|Kosovo
+kw|Kuwait
+la|Laos
+ls|Lesoto
+lv|Letonia
+lb|Líbano
+lr|Liberia
+ly|Libia
+li|Liechtenstein
+lt|Lituania
+lu|Luxemburgo
+mk|Macedonia del Norte|Macedonia
+mg|Madagascar
+my|Malasia
+mw|Malaui|Malawi
+mv|Maldivas
+ml|Malí
+mt|Malta
+ma|Marruecos
+mu|Mauricio
+mr|Mauritania
+mx|México|Mejico
+fm|Micronesia
+md|Moldavia|Moldova
+mc|Mónaco
+mn|Mongolia
+me|Montenegro
+mz|Mozambique
+na|Namibia
+nr|Nauru
+np|Nepal
+ni|Nicaragua
+ne|Níger
+ng|Nigeria
+no|Noruega
+nz|Nueva Zelanda|Nueva Zelandia
+om|Omán
+nl|Países Bajos|Holanda
+pk|Pakistán
+pw|Palaos
+ps|Palestina
+pa|Panamá
+pg|Papúa Nueva Guinea
+py|Paraguay
+pe|Perú
+pl|Polonia
+pt|Portugal
+gb|Reino Unido|Inglaterra|UK|Gran Bretaña
+cf|República Centroafricana|Centroáfrica
+cz|República Checa|Chequia
+cd|República Democrática del Congo|RD Congo
+do|República Dominicana
+rw|Ruanda
+ro|Rumanía|Rumania
+ru|Rusia
+ws|Samoa
+kn|San Cristóbal y Nieves
+sm|San Marino
+vc|San Vicente y las Granadinas
+lc|Santa Lucía
+st|Santo Tomé y Príncipe
+sn|Senegal
+rs|Serbia
+sc|Seychelles
+sl|Sierra Leona
+sg|Singapur
+sy|Siria
+so|Somalia
+lk|Sri Lanka
+za|Sudáfrica
+sd|Sudán
+ss|Sudán del Sur
+se|Suecia
+ch|Suiza
+sr|Surinam
+th|Tailandia
+tw|Taiwán
+tz|Tanzania
+tj|Tayikistán
+tl|Timor Oriental
+tg|Togo
+to|Tonga
+tt|Trinidad y Tobago
+tn|Túnez
+tm|Turkmenistán
+tr|Turquía
+tv|Tuvalu
+ua|Ucrania
+ug|Uganda
+uy|Uruguay
+uz|Uzbekistán
+vu|Vanuatu
+ve|Venezuela
+vn|Vietnam
+ye|Yemen
+dj|Yibuti
+zm|Zambia
+zw|Zimbabue|Zimbabwe`.split('\n').map(l=>{const[c,n,...al]=l.split('|');return{c,n,a:[n,...al].map(norm)}});
+const FB=Object.fromEntries(FL.map(x=>[x.c,x]));
+let FM={},FH={},funsub=null;
+const flagUrl=c=>'https://flagcdn.com/w320/'+c.c+'.png',preload=c=>{if(c)new Image().src=flagUrl(c)},fRnd=()=>FL[rnd(FL.length)];
+const medal=i=>['🥇','🥈','🥉'][i]||(i+1)+'.';
+const fSort=(L,mode)=>L.sort((a,b)=>mode==='race'?(a.done!==b.done?(a.done?-1:1):a.done?a.at-b.at:b.k-a.k):(b.k-a.k)||(a.t-b.t));
+const ms_=t=>t&&t.toMillis?t.toMillis():0;
+function fNext(){if(FM.kind==='multi'){const q=room.seq,L=q.length;FM.cur=FB[q[FM.idx%L]];preload(FB[q[(FM.idx+1)%L]])}else{FM.cur=FM.nx||fRnd();FM.nx=fRnd();preload(FM.nx)}}
+function fRender(){render();setTimeout(()=>{const i=document.getElementById('fa');i&&i.focus()},30)}
+const fUI=(title,timer)=>`<h2>${title}</h2>${timer?tm:''}<img class="flag" src="${flagUrl(FM.cur)}" alt="Bandera"><p class="c" id="fmsg" style="min-height:24px">${FM.prev?'Era: '+esc(FM.prev):''}</p><input id="fa" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nombre del país"><button class="btn" data-a="fok">Comprobar</button><button class="btn s" data-a="fskip">Pasar</button>`;
+function fStartSolo(kind,secs){FM={kind,secs,k:0,prev:'',done:false,end:Date.now()+secs*1000,nx:null};fNext();go('fplay');fRender()}
+function fOk(){const i=document.getElementById('fa');if(!i||FM.done)return;const v=norm(i.value);if(!v)return;
+ if(FM.cur.a.includes(v)){FM.k++;FM.prev='';fAdv()}else{const m=document.getElementById('fmsg');if(m){m.textContent='❌ Prueba otra vez';m.style.color='var(--r)'}i.value='';i.focus()}}
+function fAdv(){if(FM.kind==='multi'){FM.idx++;fWrite(false);if(room.mode==='race'&&FM.k>=room.cfg.n)return fFinish()}fNext();fRender()}
+function fWrite(done){const o={c:code,id:me,n:room.players[me].name,k:FM.k,i:FM.idx,done:!!done,t:serverTimestamp()};if(done)o.at=serverTimestamp();return setDoc(doc(db,'_t','p_'+code+'_'+me),o)}
+async function fFinish(){FM.done=true;fRender();try{await fWrite(true)}catch(e){}setTimeout(fFetch,room.mode==='race'?600:3500)}
+async function fFetch(){try{const q=await getDocs(query(collection(db,'_t'),where('c','==',code))),m={};q.forEach(d=>{const x=d.data();m[x.id]={id:x.id,n:x.n,k:x.k||0,done:!!x.done,at:ms_(x.at),t:ms_(x.t)}});
+ Object.keys(room.players).forEach(i=>{if(!m[i])m[i]={id:i,n:room.players[i].name,k:0,done:false,at:0,t:0}});FM.list=fSort(Object.values(m),room.mode);FM.pos=FM.list.findIndex(x=>x.id===me)+1}catch(e){}if(S.scr==='froom')render()}
+function fInit(){FM={kind:'multi',sa:room.startAt,idx:0,k:0,prev:'',done:false,fin:0,list:null,pos:0,key:''};fNext();
+ getDoc(doc(db,'_t','p_'+code+'_'+me)).then(d=>{if(d.exists()&&FM.sa===room.startAt){FM.k=d.data().k||0;FM.idx=d.data().i||0;fNext();if(d.data().done){FM.done=true;setTimeout(fFetch,500)}if(S.scr==='froom')render()}}).catch(()=>{})}
+function enterF(cd){code=cd;S={scr:'froom'};FM={kind:'multi',sa:-1,key:''};unsub&&unsub();funsub&&funsub();funsub=null;
+ unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();
+  if(room.host===me){if(!funsub)funsub=onSnapshot(query(collection(db,'_t'),where('c','==',code)),q=>{FH={};q.forEach(d=>{const x=d.data();FH[x.id]={k:x.k||0,done:!!x.done,at:ms_(x.at),t:ms_(x.t)}});if(S.scr==='froom')render()})}
+  else{if(room.state==='play'&&FM.sa!==room.startAt)fInit();if(room.state==='end'&&!FM.fin){FM.fin=1;FM.done=true;setTimeout(fFetch,1500)}}
+  if(S.scr==='froom')render()});render()}
+function fHost(){const R=room,ps=R.players,ids=Object.keys(ps),info=R.mode==='race'?'Carrera a '+R.cfg.n+' banderas':'Contrarreloj '+mmss(R.cfg.t);
+ if(R.state==='lobby')return `<h2>🏳️ Sala</h2><div class="code">${code}</div><p class="c">${info} · máx. ${R.cfg.max}</p><p class="c">Jugadores: ${ids.length}</p><div class="pl">${ids.map(i=>`<div class="chip">${esc(ps[i].name)}</div>`).join('')}</div><button class="btn" data-a="fstart" ${ids.length<1?'disabled':''}>▶ Start</button>`;
+ const L=fSort(ids.map(i=>{const x=FH[i]||{};return{id:i,n:ps[i].name,k:x.k||0,done:!!x.done,at:x.at||0,t:x.t||0}}),R.mode);
+ return `<h2>🏆 Clasificación</h2><p class="c">${R.state==='end'?'Partida terminada':info}</p>${R.mode==='time'&&R.state==='play'?tm:''}${L.map((p,i)=>`<div class="rk"><span>${medal(i)}</span><b>${esc(p.n)}</b><span>${p.done&&R.mode==='race'?'🏁 ':''}${p.k}</span></div>`).join('')}${R.state==='play'?'<button class="btn s" data-a="fend">Terminar partida</button>':''}`}
+function fDone(){const R=room,L=FM.list;return `<div class="card role"><div class="big">${R.mode==='race'?(FM.k>=R.cfg.n?'🏁 ¡Has terminado!':'⏹ Partida terminada'):'⏱ ¡Se acabó el tiempo!'}</div><p>Banderas acertadas: <b>${FM.k}</b></p>${FM.pos?`<div class="big">Puesto ${FM.pos} de ${L.length}</div>`:'<p>Calculando clasificación…</p>'}</div>${L?L.slice(0,10).map((p,i)=>`<div class="rk ${p.id===me?'me2':''}"><span>${medal(i)}</span><b>${esc(p.n)}</b><span>${p.k}</span></div>`).join(''):''}<button class="btn s" data-a="fupd">Actualizar clasificación</button>`}
+function fPlayer(){const R=room;
+ if(R.state==='lobby')return `<h2>🏳️ Sala ${code}</h2><div class="card role">Esperando a que el creador pulse Start…</div><p class="c">Jugadores: ${Object.keys(R.players).length}</p>`;
+ if(FM.done||R.state==='end')return fDone();
+ if(FM.sa!==R.startAt||!FM.cur)return '<h2>Cargando…</h2>';
+ const left=(R.startAt-now())/1000;
+ if(left>0)return `<div class="mt"><p>¡Prepárate!</p><div class="cdn">${Math.ceil(left)}</div></div>`;
+ return fUI(R.mode==='race'?`🏁 ${FM.k} / ${R.cfg.n}`:`⏱ ${FM.k} aciertos`,R.mode==='time')}
+Object.assign(V,{
+fgame:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>🏳️ Banderas</h2><button class="btn" data-a="go" data-v="fsolo">📱 1 móvil</button><button class="btn" data-a="go" data-v="fmulti">📲 Multijugador (crear sala)</button><button class="btn s" data-a="go" data-v="fjoin">🔑 Unirse a sala</button>`,
+fsolo:()=>bk('fgame')+`<h2>📱 1 móvil</h2><button class="btn" data-a="finf">♾ Infinito</button><label>Contrarreloj: tiempo</label><select id="ft">${[30,60,120,180,300].map(x=>`<option value="${x}" ${x==60?'selected':''}>${mmss(x)}</option>`).join('')}</select><button class="btn" data-a="ftime">⏱ Contrarreloj</button>`,
+fplay:()=>FM.done?`<div class="card role"><div class="big">⏱ ¡Se acabó!</div><p>Banderas acertadas</p><div class="big">${FM.k}</div></div><button class="btn" data-a="ftime">Otra vez</button><button class="btn s" data-a="go" data-v="fsolo">Cambiar modo</button>`:fUI(FM.kind==='inf'?`♾ Infinito · ${FM.k} aciertos`:`⏱ Contrarreloj · ${FM.k} aciertos`,FM.kind==='time'),
+fmulti:()=>bk('fgame')+`<h2>📲 Crear sala</h2><p class="c">Tú organizas y ves la clasificación; los jugadores entran con el código.</p><label>Modo</label><select id="fmode"><option value="race">Carrera: gana el primero en acertar X banderas</option><option value="time">Contrarreloj: más banderas en el tiempo</option></select><label>Banderas (carrera)</label><input id="fn" type="number" min="1" max="100" value="20"><label>Tiempo (contrarreloj)</label><select id="ft">${[60,120,180,300,600].map(x=>`<option value="${x}" ${x==120?'selected':''}>${mmss(x)}</option>`).join('')}</select><label>Máximo de jugadores</label><input id="fx" type="number" min="1" max="100" value="40"><button class="btn" data-a="fcreate">Crear sala</button>`,
+fjoin:()=>bk('fgame')+`<h2>🔑 Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="fjoinok">Entrar</button>`,
+froom:()=>room?(room.host===me?fHost():fPlayer())+'<button class="btn s" data-a="fexit">Salir</button>':'<h2>Conectando…</h2>'
+});
+Object.assign(A,{
+finf:()=>fStartSolo('inf',0),
+ftime:()=>{const e=document.getElementById('ft');fStartSolo('time',e?+e.value:FM.secs)},
+fok:fOk,
+fskip:()=>{FM.prev=FM.cur.n;if(FM.kind==='multi')FM.idx++;fNext();fRender()},
+fcreate:async()=>{const mode=g('fmode'),n=+g('fn'),t=+g('ft'),mx=+g('fx');if(mode==='race'&&(n<1||n>100))return alert('Entre 1 y 100 banderas');if(mx<1||mx>100)return alert('Entre 1 y 100 jugadores');await ready;const cd=await newCode();await setDoc(doc(db,'salas',cd),{game:'banderas',host:me,mode,cfg:{n,t,max:mx},state:'lobby',players:{},seq:shuf(FL.map(x=>x.c)),startAt:0,created:Date.now()});LS.imp_s=cd;enterF(cd)},
+fjoinok:async()=>{const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');const r=await getDoc(doc(db,'salas',cd));if(!r.exists())return alert('Sala no encontrada');const d=r.data();if(d.game!=='banderas')return alert('Esa sala es de otro juego');if(!d.players[me]){if(d.state!=='lobby')return alert('La partida ya ha empezado');if(Object.keys(d.players).length>=d.cfg.max)return alert('La sala está llena');if(Object.values(d.players).some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('Ese nombre ya está en la sala');await updateDoc(doc(db,'salas',cd),{['players.'+me]:{name}})}await ready;LS.imp_s=cd;enterF(cd)},
+fstart:()=>updateDoc(ref(),{state:'play',startAt:now()+4000}),
+fend:()=>updateDoc(ref(),{state:'end'}),
+fupd:()=>fFetch(),
+afgo:()=>{admEl.classList.remove('open');go('fmulti')},
+fexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();try{if(R.host===me)await deleteDoc(doc(db,'salas',c));else if(R.state==='lobby')await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}catch(e){}}
+});
+$.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fa'){e.preventDefault();fOk()}});
+setInterval(()=>{
+ if(S.scr==='fplay'&&FM.kind==='time'&&!FM.done){const r=(FM.end-Date.now())/1000,t=document.getElementById('tm');if(t)t.textContent=mmss(r);if(r<=0){FM.done=true;render()}}
+ if(S.scr!=='froom'||!room||room.game!=='banderas'||room.state!=='play')return;
+ const t=now(),e=document.getElementById('tm'),r=(room.startAt+room.cfg.t*1000-t)/1000;
+ if(room.host===me){if(e&&room.mode==='time')e.textContent=mmss(r);return}
+ const left=(room.startAt-t)/1000,key=left>0?'cd'+Math.ceil(left):'play';
+ if(room.mode==='time'&&left<=0){if(e)e.textContent=mmss(r);if(r<=0&&!FM.done&&FM.sa===room.startAt){fFinish();return}}
+ if(FM.sa===room.startAt&&key!==FM.key){FM.key=key;fRender()}
+},200);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
-const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='banderas'){if((d.players&&d.players[me])||d.host===me)enterF(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
 </script></body></html>
