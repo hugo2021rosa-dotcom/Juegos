@@ -70,6 +70,19 @@ label{font-size:.85rem;opacity:.8}
 .cell.X{color:var(--a)}.cell.O{color:#ff7ad9}.cell.old{opacity:.4}.cell.hl{background:#167a4a;border-color:#2ee59d;opacity:1}
 .lv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}.lv .btn{margin:0}
 .flag{width:100%;max-width:320px;display:block;margin:12px auto;border-radius:10px;border:1px solid #3b3f9a;background:#fff;min-height:60px;object-fit:contain}
+.tile small{font-size:.72rem;font-weight:600;color:#8a8fa8}
+.tile.soon{opacity:.8}
+.chb{display:grid;grid-template-columns:repeat(8,1fr);max-width:400px;margin:10px auto;border-radius:10px;overflow:hidden;border:2px solid #3b3f9a}
+.sq{aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:0;border:0;position:relative;font-size:clamp(1.7rem,9.5vw,2.7rem);line-height:1;color:#fff}
+.sq.l{background:#c9cdf5}.sq.d{background:#6a70c9}
+.sq.lm.l{background:#ece58a}.sq.lm.d{background:#b9ae47}
+.sq.chk{background:radial-gradient(circle,#ff3b4e 20%,transparent 75%),#c9cdf5}
+.sq.sel{box-shadow:inset 0 0 0 3px #ffd166}
+.sq.mv::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(11,16,48,.4)}
+.sq.cap{box-shadow:inset 0 0 0 4px rgba(255,59,78,.8)}
+.sq i{font-style:normal;font-variant-emoji:text;pointer-events:none}
+.sq i.pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}
+.sq i.pb{color:#15123a;text-shadow:0 0 2px #fff,0 0 1px #fff}
 </style></head><body><div id="side"><div class="pn"><b>Compartir app</b><img id="qrimg" src="qr.png?v=3" alt="QR"><a href="https://hugo2021rosa-dotcom.github.io/Juegos/" target="_blank">https://hugo2021rosa-dotcom.github.io/Juegos/</a><button class="btn s" id="cp">Copiar enlace</button></div><button class="tb" id="tb" aria-label="QR">▦</button></div>
 <div id="adm"><div class="pn" id="admpn"></div><button class="tb" id="atb" aria-label="Admin">⚙</button></div>
 <div id="zoom"><img src="qr.png?v=3" alt="QR grande"></div>
@@ -280,7 +293,7 @@ ${GK==='datos'?'<input id="h" type="hidden" value="0">':`<label>Pista para el im
 const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
 
 const V={
-home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="igo"><span>🕵️</span>Impostor</div><div class="tile" data-a="dgo"><span>🧮</span>Dato falso</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div></div>`,
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="igo"><span>🕵️</span>Impostor</div><div class="tile" data-a="dgo"><span>🧮</span>Dato falso</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div><div class="tile" data-a="go" data-v="cgame"><span>♟️</span>Ajedrez</div><div class="tile soon"><span>🎲</span>Parchís<small>Próximamente</small></div></div>`,
 game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>${GK==='datos'?'🧮 Dato falso':'🕵️ Impostor'}</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
@@ -557,6 +570,119 @@ trematch:()=>updateDoc(ref(),{state:'play',b:Array(9).fill(''),qX:[],qO:[],turn:
 texit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();try{if(R.host===me)await deleteDoc(doc(db,'salas',c));else await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}catch(e){}}
 });
 setInterval(()=>{if(S.scr==='tplay'&&TG&&TG.mode==='bot'&&!TG.G.win){const t=document.getElementById('tt');if(t)t.textContent=fmtT(Date.now()-TG.t0)}},100);
+// ===== Ajedrez =====
+const CHG={k:'♚\uFE0E',q:'♛\uFE0E',r:'♜\uFE0E',b:'♝\uFE0E',n:'♞\uFE0E',p:'♟\uFE0E'},CHV={p:100,n:320,b:330,r:500,q:900,k:0},
+CH_N=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],CH_K=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],CH_R=[[1,0],[-1,0],[0,1],[0,-1]],CH_B=[[1,1],[1,-1],[-1,1],[-1,-1]];
+let CH=null,CHP={pc:'w',lvl:2,nm:LS.imp_tn||''},chDL=0,chN=0;
+const chOwn=(p,w)=>p!=='.'&&(p===p.toUpperCase())===w,chCol=c=>c==='w'?'blancas':'negras',chKey=G=>G.b.join('')+G.t+G.c+G.e;
+function chNew(){const G={b:('rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR').split(''),t:'w',c:'KQkq',e:-1,h:0};G.k=[chKey(G)];return G}
+const chRG=R=>({b:R.b.split(''),t:R.t,c:R.c,e:R.e,h:R.h,k:R.k});
+function chAtt(b,s,w){const r=s>>3,c=s&7,pr=w?r+1:r-1;
+ for(const dc of[-1,1]){const cc=c+dc;if(pr>=0&&pr<8&&cc>=0&&cc<8&&b[pr*8+cc]===(w?'P':'p'))return true}
+ for(const[dr,dc]of CH_N){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===(w?'N':'n'))return true}
+ for(const[dr,dc]of CH_K){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===(w?'K':'k'))return true}
+ for(const[ds,ps]of[[CH_R,'r'],[CH_B,'b']])for(const[dr,dc]of ds){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const p=b[rr*8+cc];if(p!=='.'){if(chOwn(p,w)){const l=p.toLowerCase();if(l===ps||l==='q')return true}break}rr+=dr;cc+=dc}}
+ return false}
+function chPseudo(G){const b=G.b,w=G.t==='w',out=[];
+ for(let s=0;s<64;s++){const p=b[s];if(!chOwn(p,w))continue;const r=s>>3,c=s&7,l=p.toLowerCase(),add=(t,pr)=>out.push({f:s,t,p:pr});
+  if(l==='p'){const d=w?-1:1,r1=r+d,st=w?6:1,last=w?0:7;if(r1<0||r1>7)continue;
+   if(b[r1*8+c]==='.'){if(r1===last)for(const q of'qrbn')add(r1*8+c,q);else{add(r1*8+c);if(r===st&&b[(r+2*d)*8+c]==='.')add((r+2*d)*8+c)}}
+   for(const dc of[-1,1]){const cc=c+dc;if(cc<0||cc>7)continue;const t=r1*8+cc,o=b[t];if((o!=='.'&&!chOwn(o,w))||t===G.e){if(r1===last)for(const q of'qrbn')add(t,q);else add(t)}}}
+  else if(l==='n'||l==='k'){for(const[dr,dc]of(l==='n'?CH_N:CH_K)){const rr=r+dr,cc=c+dc;if(rr<0||rr>7||cc<0||cc>7)continue;const t=rr*8+cc;if(!chOwn(b[t],w))add(t)}
+   if(l==='k'&&s===(w?60:4)&&!chAtt(b,s,!w)){const o=w?56:0,K=w?'K':'k',Q=w?'Q':'q',R=w?'R':'r';
+    if(G.c.includes(K)&&b[o+7]===R&&b[o+5]==='.'&&b[o+6]==='.'&&!chAtt(b,o+5,!w)&&!chAtt(b,o+6,!w))add(o+6);
+    if(G.c.includes(Q)&&b[o]===R&&b[o+1]==='.'&&b[o+2]==='.'&&b[o+3]==='.'&&!chAtt(b,o+3,!w)&&!chAtt(b,o+2,!w))add(o+2)}}
+  else{for(const d of(l==='r'?CH_R:l==='b'?CH_B:CH_R.concat(CH_B)))for(let rr=r+d[0],cc=c+d[1];rr>=0&&rr<8&&cc>=0&&cc<8;rr+=d[0],cc+=d[1]){const t=rr*8+cc;if(chOwn(b[t],w))break;add(t);if(b[t]!=='.')break}}}
+ return out}
+function chApply(G,m){const b=G.b.slice(),w=G.t==='w',pc=b[m.f],l=pc.toLowerCase();let c=G.c,e=-1,cap=b[m.t]!=='.';
+ if(l==='p'&&m.t===G.e&&(m.f&7)!==(m.t&7)){b[m.t+(w?8:-8)]='.';cap=true}
+ b[m.t]=m.p?(w?m.p.toUpperCase():m.p):pc;b[m.f]='.';
+ if(l==='p'&&Math.abs(m.t-m.f)===16)e=(m.f+m.t)/2;
+ if(l==='k'&&Math.abs(m.t-m.f)===2){if(m.t>m.f){b[m.f+1]=b[m.f+3];b[m.f+3]='.'}else{b[m.f-1]=b[m.f-4];b[m.f-4]='.'}}
+ for(const s of[m.f,m.t]){if(s===63)c=c.replace('K','');if(s===56)c=c.replace('Q','');if(s===7)c=c.replace('k','');if(s===0)c=c.replace('q','');if(s===60)c=c.replace(/[KQ]/g,'');if(s===4)c=c.replace(/[kq]/g,'')}
+ return{b,t:w?'b':'w',c,e,h:(l==='p'||cap)?0:G.h+1,k:G.k}}
+function chPlay(G,m){const n=chApply(G,m);n.k=[...G.k,chKey(n)];return n}
+const chChk=G=>chAtt(G.b,G.b.indexOf(G.t==='w'?'K':'k'),G.t!=='w');
+function chLegal(G){const w=G.t==='w',K=w?'K':'k',out=[];for(const m of chPseudo(G)){const n=chApply(G,m);if(!chAtt(n.b,n.b.indexOf(K),!w))out.push(m)}return out}
+function chInsuf(b){const o=[];for(let i=0;i<64;i++){const p=b[i].toLowerCase();if(p!=='.'&&p!=='k')o.push([p,((i>>3)+(i&7))%2])}
+ if(!o.length)return true;if(o.length===1)return o[0][0]==='b'||o[0][0]==='n';return o.every(x=>x[0]==='b'&&x[1]===o[0][1])}
+function chRes(G){const ms=chLegal(G);if(!ms.length)return chChk(G)?{kind:'mate',win:G.t==='w'?'b':'w'}:{kind:'stale',win:''};
+ if(G.h>=100)return{kind:'fifty',win:''};const k=G.k[G.k.length-1];if(G.k.filter(x=>x===k).length>=3)return{kind:'rep',win:''};
+ if(chInsuf(G.b))return{kind:'insuf',win:''};return null}
+const chMsg=r=>r.kind==='mate'?`🎉 Jaque mate · ganan las ${chCol(r.win)}`:r.kind==='resign'?`🏳️ Se rinden las ${chCol(r.win==='w'?'b':'w')} · ganan las ${chCol(r.win)}`:'🤝 Tablas · '+({stale:'rey ahogado',fifty:'regla de 50 jugadas',rep:'repetición de posición',insuf:'material insuficiente'})[r.kind];
+// --- bot ---
+function chEval(G){let s=0;for(let i=0;i<64;i++){const p=G.b[i];if(p==='.')continue;const l=p.toLowerCase(),w=p===p.toUpperCase(),r=i>>3,c=i&7;let v=CHV[l];
+ const cen=7-(Math.abs(c-3.5)+Math.abs(r-3.5));v+=cen*(l==='n'||l==='b'?5:l==='p'?3:l==='q'?1:0);if(l==='p')v+=(w?6-r:r-1)*6;s+=w?v:-v}
+ return G.t==='w'?s:-s}
+const chOrd=(G,ms)=>ms.map(m=>{const v=G.b[m.t];return[(v!=='.'?1000+10*CHV[v.toLowerCase()]-CHV[G.b[m.f].toLowerCase()]/10:0)+(m.p?800:0),m]}).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+function chQ(G,al,be,q){const st=chEval(G);if(st>=be)return st;if(st>al)al=st;if(q>=4)return st;
+ for(const m of chOrd(G,chLegal(G).filter(m=>G.b[m.t]!=='.'||m.p))){const v=-chQ(chApply(G,m),-be,-al,q+1);if(v>=be)return v;if(v>al)al=v}return al}
+function chNeg(G,d,al,be,ply){if(chDL&&(++chN&255)===0&&Date.now()>chDL)throw 0;if(d<=0)return chQ(G,al,be,0);
+ const ms=chLegal(G);if(!ms.length)return chChk(G)?-30000+ply:0;let best=-1e9;
+ for(const m of chOrd(G,ms)){const v=-chNeg(chApply(G,m),d-1,-be,-al,ply+1);if(v>best)best=v;if(v>al)al=v;if(al>=be)break}return best}
+function chPick(G,lv){const ms=chLegal(G),pick=a=>a[rnd(a.length)];
+ if(lv===1){const caps=ms.filter(m=>G.b[m.t]!=='.');return caps.length&&rnd(10)<4?pick(caps):pick(ms)}
+ const run=(D,noise)=>{let best=-1e9,bs=[];for(const m of chOrd(G,ms)){const v=-chNeg(chApply(G,m),D-1,-1e9,1e9,1)+(noise?rnd(noise*2+1)-noise:0);if(v>best){best=v;bs=[m]}else if(v===best)bs.push(m)}return bs};
+ chDL=0;let bs;
+ if(lv===2)bs=run(2,120);else if(lv===3)bs=run(3,10);
+ else{bs=run(2,0);for(let D=4;D<=5;D++){chDL=Date.now()+1800;try{bs=run(D,0)}catch(e){break}}chDL=0}
+ return pick(bs)}
+// --- interfaz ---
+function chBoard(G,C,flip,last){const tg=C.sel>=0?C.mv.map(m=>m.t):[],ck=chChk(G)?G.b.indexOf(G.t==='w'?'K':'k'):-1;let h='<div class="chb">';
+ for(let i=0;i<64;i++){const s=flip?63-i:i,p=G.b[s],cl=['sq',(((s>>3)+(s&7))%2)?'d':'l'];
+  if(C.sel===s)cl.push('sel');if(last&&(last[0]===s||last[1]===s))cl.push('lm');if(s===ck)cl.push('chk');if(tg.includes(s))cl.push(p!=='.'?'cap':'mv');
+  h+=`<button class="${cl.join(' ')}" data-a="chsq" data-v="${s}">${p==='.'?'':`<i class="${p===p.toUpperCase()?'pw':'pb'}">${CHG[p.toLowerCase()]}</i>`}</button>`}
+ return h+'</div>'}
+const chProm=C=>C.promo?`<div class="card c"><b>Corona tu peón</b><div class="lv" style="grid-template-columns:repeat(4,1fr);margin-top:8px">${['q','r','b','n'].map(x=>`<button class="btn s" style="font-size:2rem;padding:8px" data-a="chpromo" data-v="${x}">${CHG[x]}</button>`).join('')}</div></div>`:'';
+const chMsgB=(t,r)=>`<div class="msg" style="${r?'background:#0f3a35;color:#2ee59d':''}">${t}</div>`;
+const chPcB=()=>`<div class="lv" style="grid-template-columns:repeat(3,1fr)">${[['w','Blancas'],['b','Negras'],['r','Azar']].map(([k,n])=>`<button class="btn ${CHP.pc===k?'':'s'}" data-a="chpc" data-v="${k}">${n}</button>`).join('')}</div>`;
+function chStartBot(){const pc=CHP.pc,my=pc==='r'?(rnd(2)?'w':'b'):pc;CH={mode:'bot',G:chNew(),my,lvl:CHP.lvl,sel:-1,mv:[],last:null,res:null,promo:null,busy:false,flip:my==='b'};go('cplay');if(my==='b')chBotGo()}
+function chBotGo(){const C=CH;C.busy=true;render();setTimeout(()=>{if(CH!==C||S.scr!=='cplay')return;const m=chPick(C.G,C.lvl);C.busy=false;chGo(m)},80)}
+function chGo(m){const C=CH;C.sel=-1;C.mv=[];
+ if(C.mode==='room'){const n=chPlay(chRG(room),m),res=chRes(n);updateDoc(ref(),{b:n.b.join(''),t:n.t,c:n.c,e:n.e,h:n.h,k:n.k,last:[m.f,m.t],res:res||null,state:res?'end':'play'});return}
+ C.G=chPlay(C.G,m);C.last=[m.f,m.t];C.res=chRes(C.G);render();if(C.mode==='bot'&&!C.res&&C.G.t!==C.my)chBotGo()}
+function enterC(cd){code=cd;S={scr:'croom'};CH={mode:'room',sel:-1,mv:[],promo:null,rb:''};unsub&&unsub();
+ unsub=onSnapshot(ref(),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();
+  if(CH&&CH.mode==='room'&&CH.rb!==room.b+room.state){CH.rb=room.b+room.state;CH.sel=-1;CH.mv=[];CH.promo=null}if(S.scr==='croom')render()});render()}
+Object.assign(V,{
+cgame:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>♟ Ajedrez</h2><button class="btn" data-a="go" data-v="clocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="cmulti">📲 2 móviles</button><button class="btn s" data-a="go" data-v="cjoin">🔑 Unirse a sala</button><button class="btn s" data-a="go" data-v="cbot">🤖 Contra el bot</button>`,
+clocal:()=>bk('cgame')+`<h2>📱 1 móvil</h2><div class="card c">Ajedrez con las reglas de siempre. Os vais pasando el móvil: empiezan las blancas. Puedes girar el tablero cuando quieras.</div><button class="btn" data-a="clocalgo">▶ Empezar partida</button>`,
+cmulti:()=>bk('cgame')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14" value="${esc(CHP.nm)}"><label>Tu color</label>${chPcB()}<button class="btn" data-a="cscreate">Crear sala</button>`,
+cjoin:()=>bk('cgame')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14" value="${esc(CHP.nm)}"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="cjoinok">Entrar</button>`,
+cbot:()=>bk('cgame')+`<h2>🤖 Contra el bot</h2><label>Nivel</label><div class="lv">${LV.map((n,i)=>`<button class="btn ${CHP.lvl===i+1?'':'s'}" data-a="chlvl" data-v="${i+1}">${n}</button>`).join('')}</div><label>Tu color</label>${chPcB()}<button class="btn" data-a="cbotgo">▶ Jugar</button>`,
+cplay:()=>{const C=CH,G=C.G,bot=C.mode==='bot',r=C.res;
+ const st=r?chMsg(r):(bot?(C.busy?'🤖 La máquina piensa…':`Tu turno (${chCol(C.my)})`):`Turno de las ${chCol(G.t)}`)+(chChk(G)?' · ¡Jaque!':'');
+ return bk('cgame')+`<h2>${bot?'🤖 '+LV[C.lvl-1]:'📱 1 móvil'}</h2>${chMsgB(st,r)}${chBoard(G,C,C.flip,C.last)}${chProm(C)}${bot?'':'<button class="btn s" data-a="chflip">🔄 Girar tablero</button>'}<button class="btn ${r?'':'s'}" data-a="chagain">${r?'Otra partida':'Nueva partida'}</button>`},
+croom:()=>{if(!room)return'<h2>Conectando…</h2>';const R=room,ps=R.players,ids=Object.keys(ps),my=ps[me]?ps[me].col:'',nm=c=>{const k=ids.find(i=>ps[i].col===c);return k?esc(ps[k].name):chCol(c)};
+ if(R.state==='lobby')return `<h2>♟ Sala</h2><div class="code">${code}</div><p class="c">Juegas con las ${chCol(my)}.<br>Esperando al otro jugador…</p><button class="btn s" data-a="cexit">Salir</button>`;
+ const G=chRG(R),r=R.res,opp=my==='w'?'b':'w',st=r?chMsg(r)+(r.win?` (${nm(r.win)})`:''):(G.t===my?`Tu turno (${chCol(my)})`:`Turno de ${nm(G.t)}`)+(chChk(G)?' · ¡Jaque!':'');
+ return `<h2>♟ Sala ${code}</h2>${chMsgB(st,r)}<div class="c" style="font-weight:700">${nm(opp)}</div>${chBoard(G,CH,my==='b',R.last)}<div class="c" style="font-weight:700">${nm(my)} (tú)</div>${chProm(CH)}${R.state==='play'?'<button class="btn s" data-a="cresign">🏳️ Rendirse</button>':'<button class="btn" data-a="crematch">Otra partida (cambiar colores)</button>'}<button class="btn s" data-a="cexit">Salir</button>`}
+});
+Object.assign(A,{
+chpc:v=>{const n=document.getElementById('nm');if(n)CHP.nm=n.value;CHP.pc=v;render()},
+chlvl:v=>{CHP.lvl=+v;render()},
+clocalgo:()=>{CH={mode:'local',G:chNew(),sel:-1,mv:[],last:null,res:null,promo:null,flip:false};go('cplay')},
+cbotgo:()=>chStartBot(),
+chflip:()=>{CH.flip=!CH.flip;render()},
+chagain:()=>{const C=CH;if(!C.res&&C.G.k.length>1&&!confirm('¿Empezar una partida nueva?'))return;if(C.mode==='bot')chStartBot();else{CH={mode:'local',G:chNew(),sel:-1,mv:[],last:null,res:null,promo:null,flip:C.flip};render()}},
+chsq:v=>{const s=+v,C=CH;if(!C||C.promo||C.busy)return;let G;
+ if(C.mode==='room'){const R=room;if(!R||R.state!=='play')return;const my=R.players[me]&&R.players[me].col;G=chRG(R);if(my!==G.t)return}
+ else{G=C.G;if(C.res)return;if(C.mode==='bot'&&G.t!==C.my)return}
+ const p=G.b[s];
+ if(chOwn(p,G.t==='w')){C.sel=s;C.mv=chLegal(G).filter(m=>m.f===s);render();return}
+ if(C.sel>=0){const ms=C.mv.filter(m=>m.t===s);if(ms.length){if(ms[0].p){C.promo={f:C.sel,t:s};render();return}chGo(ms[0]);return}}
+ C.sel=-1;C.mv=[];render()},
+chpromo:v=>{const C=CH,m=C.mv.find(x=>x.f===C.promo.f&&x.t===C.promo.t&&x.p===v);C.promo=null;if(m)chGo(m);else render()},
+cscreate:async()=>{const name=g('nm').trim();if(!name)return alert('Pon tu nombre');CHP.nm=name;LS.imp_tn=name;const col=CHP.pc==='r'?(rnd(2)?'w':'b'):CHP.pc;await ready;const cd=await newCode(),G=chNew();
+ await setDoc(doc(db,'salas',cd),{game:'ajedrez',host:me,state:'lobby',players:{[me]:{name,col}},b:G.b.join(''),t:'w',c:'KQkq',e:-1,h:0,k:G.k,last:null,res:null,created:Date.now()});LS.imp_s=cd;enterC(cd)},
+cjoinok:async()=>{const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');CHP.nm=name;LS.imp_tn=name;
+ const r=await getDoc(doc(db,'salas',cd));if(!r.exists())return alert('Sala no encontrada');const d=r.data();if(d.game!=='ajedrez')return alert('Esa sala es de otro juego');
+ const ids=Object.keys(d.players);if(!d.players[me]){if(ids.length>=2)return alert('La sala está llena');const oc=d.players[ids[0]].col==='w'?'b':'w';await updateDoc(doc(db,'salas',cd),{['players.'+me]:{name,col:oc},state:'play'})}
+ await ready;LS.imp_s=cd;enterC(cd)},
+cresign:async()=>{if(!confirm('¿Rendirte?'))return;const my=room.players[me].col;updateDoc(ref(),{res:{kind:'resign',win:my==='w'?'b':'w'},state:'end'})},
+crematch:()=>{const G=chNew(),u={state:'play',b:G.b.join(''),t:'w',c:'KQkq',e:-1,h:0,k:G.k,last:null,res:null};for(const i of Object.keys(room.players))u['players.'+i+'.col']=room.players[i].col==='w'?'b':'w';updateDoc(ref(),u)},
+cexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;leave();try{if(R.host===me)await deleteDoc(doc(db,'salas',c));else await updateDoc(doc(db,'salas',c),{['players.'+me]:deleteField()})}catch(e){}}
+});
 // ===== Banderas =====
 const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const FL=`af|Afganistán
@@ -1485,5 +1611,5 @@ const isD=()=>!!(/^l/.test(S.scr)?L&&L.fake:room&&room.kind==='datos');
 Object.assign(A,{igo:()=>{GK='imp';go('game')},dgo:()=>{GK='datos';go('game')},adgo:()=>{admEl.classList.remove('open');GK='datos';go('aimp')}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
-const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='banderas'){if((d.players&&d.players[me])||d.host===me)enterF(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='banderas'){if((d.players&&d.players[me])||d.host===me)enterF(ss);else LS.removeItem('imp_s')}else if(d.game==='ajedrez'){if(d.players&&d.players[me])enterC(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
 </script></body></html>
