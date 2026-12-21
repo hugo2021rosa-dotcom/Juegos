@@ -293,7 +293,7 @@ ${GK==='datos'?'<input id="h" type="hidden" value="0">':`<label>Pista para el im
 const skipB=()=>room.host===me?'<button class="btn s" data-a="skip">Saltar tiempo</button>':'';
 
 const V={
-home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="igo"><span>🕵️</span>Impostor</div><div class="tile" data-a="dgo"><span>🧮</span>Dato falso</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div><div class="tile" data-a="go" data-v="cgame"><span>♟️</span>Ajedrez</div><div class="tile soon"><span>🎲</span>Parchís<small>Próximamente</small></div></div>`,
+home:()=>`<h1>Juegos</h1><div class="grid"><div class="tile" data-a="igo"><span>🕵️</span>Impostor</div><div class="tile" data-a="dgo"><span>🧮</span>Dato falso</div><div class="tile" data-a="go" data-v="mgame"><span>🎭</span>Adivina la palabra</div><div class="tile" data-a="go" data-v="tgame"><span>❌⭕</span>3 en raya</div><div class="tile" data-a="go" data-v="fgame"><span>🏳️</span>Banderas</div><div class="tile" data-a="go" data-v="cgame"><span>♟️</span>Ajedrez</div><div class="tile" data-a="go" data-v="pgame"><span>🎲</span>Parchís</div></div>`,
 game:()=>`<button class="back" data-a="go" data-v="home">← Atrás</button><h2>${GK==='datos'?'🧮 Dato falso':'🕵️ Impostor'}</h2><button class="btn" data-a="go" data-v="local">📱 1 móvil</button><button class="btn" data-a="go" data-v="multi">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="join">🔑 Unirse a sala</button>`,
 multi:()=>bk('game')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14">`+cfgForm()+`<button class="btn" data-a="create">Crear sala</button>`,
 join:()=>bk('game')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="join">Entrar</button>`,
@@ -1609,7 +1609,86 @@ return out}
 function mkD(){if(FU.size>800)FU.clear();let f;for(let i=0;i<10;i++){f=FAM[rnd(FAM.length)]();if(!FU.has(f.r)){FU.add(f.r);break}}return{w:f.r,hint:'',fake:f.f}}
 const isD=()=>!!(/^l/.test(S.scr)?L&&L.fake:room&&room.kind==='datos');
 Object.assign(A,{igo:()=>{GK='imp';go('game')},dgo:()=>{GK='datos';go('game')},adgo:()=>{admEl.classList.remove('open');GK='datos';go('aimp')}});
+// ---- Parchís ----
+const PC=[['Rojo','#e53935'],['Azul','#1e63d6'],['Verde','#1f9d4a'],['Amarillo','#ffd600'],['Naranja','#fb8c00'],['Morado','#8e24aa'],['Rosa','#ff5fa2'],['Celeste','#4dd0e1'],['Negro','#111111'],['Blanco','#ffffff']];
+const pInk=i=>[3,7,9].includes(i)?'#111':'#fff';
+let PL={n:4,cols:[0,1,2,3],t:0,d:null};
+const pDie=v=>`<div style="width:104px;height:104px;background:#fff;border-radius:20px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px;box-sizing:border-box">${[0,1,2,3,4,5,6,7,8].map(i=>`<i style="place-self:center;width:18px;height:18px;border-radius:50%;background:${v&&[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][v-1].includes(i)?'#111':'transparent'}"></i>`).join('')}</div>`;
+const pTurn=(c,name,d,can,roll,next)=>`<div style="background:${PC[c][1]};color:${pInk(c)};border:2px solid #fff6;border-radius:24px;padding:22px 10px;text-align:center"><div style="font-size:2.2rem;font-weight:800">${PC[c][0]}</div>${name?`<div>${esc(name)}</div>`:''}<button data-a="${roll}" ${can&&!d?'':'disabled'} aria-label="Tirar los dados" style="display:flex;gap:18px;justify-content:center;width:100%;background:none;border:0;padding:18px 0">${pDie(d&&d[0])}${pDie(d&&d[1])}</button><b>${d?`${d[0]} y ${d[1]}${d[0]===d[1]?' · ¡Dobles, repite!':''}`:can?'Pulsa los dados':'Esperando la tirada…'}</b></div>${d&&can?`<button class="btn" data-a="${next}">${d[0]===d[1]?'Volver a tirar':'Pasar turno'}</button>`:''}`;
+const pSw=(sel,taken,act)=>`<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0">${PC.map((c,i)=>`<button data-a="${act}" data-v="${i}" ${taken.includes(i)?'disabled':''} aria-label="${c[0]}" style="height:52px;border-radius:12px;background:${c[1]};color:${pInk(i)};border:3px solid ${sel===i?'var(--a)':'#fff4'};opacity:${taken.includes(i)?.25:1};font-size:1.4rem">${sel===i?'✓':''}</button>`).join('')}</div>`;
+const pList=()=>Object.entries(room.players).sort((a,b)=>a[1].j-b[1].j);
+const pRef=cd=>doc(db,'salas',cd);
+function pCur(R){const o=R.order,i=o.indexOf(R.turn);for(let k=0;k<o.length;k++){const id=o[(i+k)%o.length];if(R.players[id])return id}}
+function pNext(R){const o=R.order,i=o.indexOf(pCur(R));for(let k=1;k<=o.length;k++){const id=o[(i+k)%o.length];if(R.players[id])return id}}
+function enterP(cd){code=cd;S={scr:'proom'};unsub&&unsub();unsub=onSnapshot(pRef(cd),s=>{if(!s.exists()){if(code){alert('La sala se cerró');leave()}return}room=s.data();if(!room.players[me]){alert('Te han sacado de la sala');return leave()}if(S.scr==='proom'){render();pAnim()}});render()}
+// ---- Tablero y reglas ----
+const PT=(()=>{const t=[],add=(n,f)=>{for(let i=0;i<n;i++)t.push(f(i))};add(8,i=>[10,18-i]);add(8,i=>[11+i,10]);add(1,()=>[18,9]);add(8,i=>[18-i,8]);add(8,i=>[10,7-i]);add(1,()=>[9,0]);add(8,i=>[8,i]);add(8,i=>[7-i,8]);add(1,()=>[0,9]);add(8,i=>[i,10]);add(8,i=>[8,11+i]);add(1,()=>[9,18]);return t})();
+const PSAFE=[5,12,17,22,29,34,39,46,51,56,63,68],PH=[[15,15],[15,4],[4,4],[4,15]];
+const pCor=(s,i)=>[[9,17-i],[17-i,9],[9,1+i],[1+i,9]][s];
+const pSq=(s,p)=>p>=0&&p<64?(4+17*s+p)%68+1:0;
+const pAt=(G,sq)=>Object.keys(G.pos).flatMap(id=>G.pos[id].map((p,i)=>({id,i,p})).filter(f=>pSq(G.seat[id],f.p)===sq));
+function pCan(G,id,i,v){const s=G.seat[id],p=G.pos[id][i];if(p<0||p+v>71)return false;
+ for(let q=p+1;q<=p+v;q++){const sq=pSq(s,q);const n=sq?pAt(G,sq):G.pos[id].filter(x=>x===q&&q<71);if(n.length>1&&(q===p+v||!sq||n[0].id===n[1].id))return false}return true}
+function pMoves(G,id){const P=G.pos[id],m=[],home=P.indexOf(-1),sal=pSq(G.seat[id],0);
+ if(home>=0&&P.filter(p=>p===0).length<2){const k=G.mv.indexOf(5);if(k>=0)m.push({i:home,use:[k],v:0});else if(G.mv.length===2&&G.dice&&G.mv[0]+G.mv[1]===5)m.push({i:home,use:[0,1],v:0})}
+ if(m.length)return m;
+ G.mv.forEach((v,k)=>P.forEach((p,i)=>{if(pCan(G,id,i,v))m.push({i,use:[k],v})}));
+ if(G.dice&&G.dice[0]===G.dice[1]){const b=m.filter(x=>{const p=P[x.i];return p<64&&P.filter(y=>y===p).length>1&&x.v<20});if(b.length)return b}
+ return m}
+function pMove(G,id,m){G=JSON.parse(JSON.stringify(G));const P=G.pos[id],s=G.seat[id],p=m.v?P[m.i]+m.v:0,sq=pSq(s,p),there=sq?pAt(G,sq).filter(f=>f.id!==id):[];
+ G.mv=G.mv.filter((_,k)=>!m.use.includes(k));
+ if(there.length&&(!PSAFE.includes(sq)||(!m.v&&pAt(G,sq).length>1))){const f=there[there.length-1];G.pos[f.id][f.i]=-1;G.mv.push(20);G.msg='¡Ficha comida! Cuenta 20'}
+ P[m.i]=p;G.last=m.i;if(p===71){G.mv.push(10);G.msg='¡Ficha en la meta! Cuenta 10'}
+ if(P.every(x=>x===71))G.win=id;return G}
+function pRoll(G,id,d){G=JSON.parse(JSON.stringify(G));const P=G.pos[id],dob=d[0]===d[1];G.dice=d;G.msg='';G.dbl=dob?G.dbl+1:0;
+ if(G.dbl===3){if(G.last>=0&&P[G.last]<71){P[G.last]=-1;G.msg='¡Tres dobles! La última ficha movida vuelve a casa'}else G.msg='¡Tres dobles! Pierdes el turno';G.mv=[];return G}
+ G.mv=d.map(v=>v===6&&!P.includes(-1)?7:v);return G}
+const pXY=(G,id,i)=>{const s=G.seat[id],p=G.pos[id][i];let x,y;if(p<0){x=PH[s][0]+(i%2?1:-1);y=PH[s][1]+(i>1?1:-1)}else if(p===71){x=9.5+[0,.8,0,-.8][s]+(i-1.5)*.2;y=9.5+[.8,0,-.8,0][s]}else{const c=p<64?PT[pSq(s,p)-1]:pCor(s,p-64),all=p<64?pAt(G,pSq(s,p)):G.pos[id].map((q,j)=>({id,i:j,p:q})).filter(f=>f.p===p),k=all.findIndex(f=>f.id===id&&f.i===i),o=all.length>1?(k?.27:-.27):0;x=c[0]+.5+o;y=c[1]+.5+o}return[x,y]};
+let pOld={},pSel=0;
+function pBoard(G,R,mv){const col=s=>{const id=Object.keys(G.seat).find(k=>G.seat[k]===s);return id&&R.players[id]?PC[R.players[id].c][1]:'#bbb'};
+ const rc=(c,f)=>`<rect x="${c[0]}" y="${c[1]}" width="1" height="1" fill="${f}" stroke="#555" stroke-width=".05"/>`;
+ let h=`<svg viewBox="0 0 19 19" style="width:100%;background:#fff;border-radius:12px;touch-action:manipulation">`;
+ [0,1,2,3].forEach(s=>{h+=`<circle cx="${PH[s][0]}" cy="${PH[s][1]}" r="3" fill="${col(s)}" stroke="#555" stroke-width=".1"/>`;for(let i=0;i<7;i++)h+=rc(pCor(s,i),col(s))});
+ PT.forEach((c,k)=>{const n=k+1,s=[5,22,39,56].indexOf(n);h+=rc(c,s>=0?col(s):PSAFE.includes(n)?'#ccc':'#fff');if(PSAFE.includes(n))h+=`<circle cx="${c[0]+.5}" cy="${c[1]+.5}" r=".2" fill="none" stroke="#555" stroke-width=".07"/>`});
+ h+='<rect x="8" y="8" width="3" height="3" fill="#eee" stroke="#555" stroke-width=".08"/>';
+ Object.keys(G.pos).filter(id=>R.players[id]).forEach(id=>G.pos[id].forEach((p,i)=>{const [x,y]=pXY(G,id,i),k=id+i,t=`translate(${x}px,${y}px)`,on=id===me&&mv.some(m=>m.i===i);
+  h+=`<g data-t="${t}" style="transform:${pOld[k]||t};transition:transform .5s" ${on?`data-a="pmv" data-v="${i}"`:''}><circle r="${on?.62:.45}" fill="${col(G.seat[id])}" stroke="${on?'#00b8d4':'#000'}" stroke-width="${on?.22:.1}"/></g>`;pOld[k]=t}));
+ return h+'</svg>'}
+const pAnim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-t]').forEach(e=>e.style.transform=e.dataset.t)));
+function pPlay(R){const G=R.g,id=pCur(R),p=R.players[id],yo=id===me,h=R.host===me;
+ if(G.win){return `<h2>🏆 Gana ${esc(R.players[G.win]?.name||'')}</h2>${pBoard(G,R,[])}<button class="btn s" data-a="pexit">Salir</button>`}
+ const all=R.dice?pMoves(G,id):[],vals=[...new Set(all.map(m=>m.v))];if(!vals.includes(pSel))pSel=vals[0];const mv=all.filter(m=>m.v===pSel);
+ return `<div style="background:${PC[p.c][1]};color:${pInk(p.c)};border-radius:14px;padding:8px;text-align:center;font-weight:800">Turno de ${PC[p.c][0]} · ${esc(p.name)}${yo?' (tú)':''}</div>${pBoard(G,R,yo?mv:[])}<button data-a="pmroll" ${yo&&!R.dice?'':'disabled'} aria-label="Tirar los dados" style="display:flex;gap:16px;justify-content:center;width:100%;background:none;border:0;padding:6px;zoom:.7">${pDie(R.dice?.[0])}${pDie(R.dice?.[1])}</button><p class="c">${G.msg||(R.dice?(yo&&all.length?'Elige número y toca una ficha marcada':''):yo?'Pulsa los dados':'Esperando la tirada…')}</p>${yo&&all.length?vals.map(v=>`<button class="btn ${v===pSel?'':'s'}" data-a="psel" data-v="${v}">${v?'Mover '+v:'Sacar ficha (5)'}</button>`).join(''):''}${yo&&R.dice&&!all.length?`<button class="btn" data-a="pmpass">${R.dice[0]===R.dice[1]&&G.dbl<3?'Volver a tirar':'Pasar turno'}</button>`:''}${h&&!yo?'<button class="btn s" data-a="pskip">Saltar su turno</button>':''}<button class="btn s" data-a="pexit">Salir</button>`}
+const pFresh=g=>({...g,dbl:0,last:-1,mv:[],msg:'',dice:null});
+Object.assign(V,{
+pgame:()=>bk('home')+`<h2>🎲 Parchís</h2><button class="btn" data-a="go" data-v="plocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="pmulti">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="pjoin">🔑 Unirse a sala</button>`,
+plocal:()=>bk('pgame')+`<h2>¿Cuántos jugáis?</h2>${[2,3,4].map(n=>`<button class="btn ${PL.n===n?'':'s'}" data-a="pn" data-v="${n}">${n} jugadores</button>`).join('')}<p class="c">Toca un color para ponerlo o quitarlo, en orden de turno (${PL.cols.length}/${PL.n})</p><div>${PC.map((c,i)=>{const k=PL.cols.indexOf(i);return `<button class="btn" data-a="pcol" data-v="${i}" style="background:${c[1]};color:${pInk(i)};border:2px solid #fff4">${k<0?'':k+1+'. '}${c[0]}</button>`}).join('')}</div><button class="btn" data-a="pgo" ${PL.cols.length===PL.n?'':'disabled'}>Comenzar</button>`,
+pplay:()=>bk('plocal')+pTurn(PL.cols[PL.t],'',PL.d,true,'proll','ppass'),
+pmulti:()=>bk('pgame')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><button class="btn" data-a="pcreate">Crear sala</button>`,
+pjoin:()=>bk('pgame')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="pjoinok">Entrar</button>`,
+proom:()=>{const R=room;if(!R)return'<p class="c">Cargando…</p>';const h=R.host===me,L=pList(),out='<button class="btn s" data-a="pexit">Salir</button>';
+ if(R.state==='lobby'){const ok=L.length>1&&L.every(([,p])=>p.c>=0);return `<h2>Sala de Parchís</h2><div class="code">${code}</div><p class="c">Jugadores ${L.length}/4</p>${L.map(([id,p])=>`<div class="card" style="display:flex;align-items:center;gap:10px"><i style="width:26px;height:26px;border-radius:50%;background:${p.c>=0?PC[p.c][1]:'transparent'};border:2px solid #fff6"></i><b style="flex:1">${esc(p.name)}</b>${h&&id!==me?`<button class="btn s" style="width:auto;margin:0" data-a="pkick" data-v="${id}">Echar</button>`:''}</div>`).join('')}<p class="c">Elige tu color</p>${pSw(R.players[me].c,L.filter(([id])=>id!==me).map(([,p])=>p.c),'ppick')}${h?`<button class="btn" data-a="pstart" ${ok?'':'disabled'}>Comenzar</button>`:'<p class="c">Esperando a que el anfitrión comience…</p>'}${out}`}
+ return pPlay(R)}
+});
+Object.assign(A,{
+pn:v=>{PL.n=+v;PL.cols=PL.cols.slice(0,PL.n);render()},
+pcol:v=>{const i=+v,k=PL.cols.indexOf(i);if(k>=0)PL.cols.splice(k,1);else if(PL.cols.length<PL.n)PL.cols.push(i);render()},
+pgo:()=>{PL.t=0;PL.d=null;go('pplay')},
+proll:()=>{PL.d=[rnd(6)+1,rnd(6)+1];render()},
+ppass:()=>{if(PL.d[0]!==PL.d[1])PL.t=(PL.t+1)%PL.cols.length;PL.d=null;render()},
+pcreate:async()=>{const name=g('nm').trim();if(!name)return alert('Pon tu nombre');await ready;const cd=await newCode();await setDoc(pRef(cd),{game:'parchis',host:me,state:'lobby',players:{[me]:{name,c:-1,j:Date.now()}},order:[],turn:'',dice:null,created:Date.now()});LS.imp_s=cd;enterP(cd)},
+pjoinok:async()=>{const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!name||cd.length<4)return alert('Pon tu nombre y el código');await ready;try{await runTransaction(db,async tx=>{const s=await tx.get(pRef(cd));if(!s.exists())throw'Sala no encontrada';const d=s.data();if(d.game!=='parchis')throw'Esa sala es de otro juego';if(d.players[me])return;if(d.state!=='lobby')throw'La partida ya ha empezado';if(Object.keys(d.players).length>=4)throw'La sala está llena';tx.update(pRef(cd),{['players.'+me]:{name,c:-1,j:Date.now()}})})}catch(e){return alert(typeof e==='string'?e:'No se pudo entrar. Prueba otra vez.')}LS.imp_s=cd;enterP(cd)},
+ppick:v=>runTransaction(db,async tx=>{const d=(await tx.get(pRef(code))).data();if(Object.entries(d.players).some(([id,p])=>id!==me&&p.c===+v))return;tx.update(pRef(code),{['players.'+me+'.c']:+v})}),
+pkick:v=>updateDoc(pRef(code),{['players.'+v]:deleteField()}),
+pstart:()=>{const L=pList();if(L.length<2||L.some(([,p])=>p.c<0))return;const order=L.map(x=>x[0]),S4=L.length===2?[0,2]:[0,1,2,3],seat={},pos={};order.forEach((id,i)=>{seat[id]=S4[i];pos[id]=[-1,-1,-1,-1]});pOld={};updateDoc(pRef(code),{state:'play',order,turn:order[0],dice:null,g:pFresh({seat,pos,win:''})})},
+pmroll:()=>{if(pCur(room)!==me||room.dice)return;const d=[rnd(6)+1,rnd(6)+1];updateDoc(pRef(code),{turn:me,dice:d,g:{...pRoll({...room.g},me,d),dice:d}})},
+psel:v=>{pSel=+v;render();pAnim()},
+pmv:v=>{if(pCur(room)!==me||!room.dice)return;const m=pMoves(room.g,me).find(x=>x.i===+v&&x.v===pSel);if(m)updateDoc(pRef(code),{g:pMove(room.g,me,m)})},
+pmpass:()=>{const d=room.dice,G=room.g;if(!d||pCur(room)!==me)return;const again=d[0]===d[1]&&G.dbl<3;updateDoc(pRef(code),{turn:again?me:pNext(room),dice:null,g:again?{...G,mv:[],msg:'',dice:null}:pFresh(G)})},
+pskip:()=>updateDoc(pRef(code),{turn:pNext(room),dice:null,g:pFresh(room.g)}),
+pexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;unsub&&unsub();leave();try{if(R.host===me)await deleteDoc(pRef(c));else await updateDoc(pRef(c),{['players.'+me]:deleteField()})}catch(e){}}
+});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();
-const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='banderas'){if((d.players&&d.players[me])||d.host===me)enterF(ss);else LS.removeItem('imp_s')}else if(d.game==='ajedrez'){if(d.players&&d.players[me])enterC(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
+const ss=LS.imp_s;if(ss)getDoc(doc(db,'salas',ss)).then(r=>{if(r.exists()){const d=r.data();if(d.game==='mimica'){if((d.teams&&d.teams[me])||d.host===me)enterM(ss);else LS.removeItem('imp_s')}else if(d.game==='banderas'){if((d.players&&d.players[me])||d.host===me)enterF(ss);else LS.removeItem('imp_s')}else if(d.game==='ajedrez'){if(d.players&&d.players[me])enterC(ss);else LS.removeItem('imp_s')}else if(d.game==='parchis'){if(d.players&&d.players[me])enterP(ss);else LS.removeItem('imp_s')}else if(d.game==='tres'){if(d.players&&d.players[me])enterT(ss);else LS.removeItem('imp_s')}else if((d.players&&d.players[me])||d.host===me)enter(ss);else LS.removeItem('imp_s')}else LS.removeItem('imp_s')}).catch(()=>{});
 </script></body></html>
