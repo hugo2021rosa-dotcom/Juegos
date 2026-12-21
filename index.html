@@ -1645,25 +1645,27 @@ function pRoll(G,id,d){G=JSON.parse(JSON.stringify(G));const P=G.pos[id],dob=d[0
  G.mv=d.map(v=>v===6&&!P.includes(-1)?7:v);return G}
 const pXY=(G,id,i)=>{const s=G.seat[id],p=G.pos[id][i];let x,y;if(p<0){x=PH[s][0]+(i%2?1:-1);y=PH[s][1]+(i>1?1:-1)}else if(p===71){x=9.5+[0,.8,0,-.8][s]+(i-1.5)*.2;y=9.5+[.8,0,-.8,0][s]}else{const c=p<64?PT[pSq(s,p)-1]:pCor(s,p-64),all=p<64?pAt(G,pSq(s,p)):G.pos[id].map((q,j)=>({id,i:j,p:q})).filter(f=>f.p===p),k=all.findIndex(f=>f.id===id&&f.i===i),o=all.length>1?(k?.27:-.27):0;x=c[0]+.5+o;y=c[1]+.5+o}return[x,y]};
 let pOld={},pSel=0;
-function pBoard(G,R,mv){const col=s=>{const id=Object.keys(G.seat).find(k=>G.seat[k]===s);return id&&R.players[id]?PC[R.players[id].c][1]:'#bbb'};
+function pBoard(G,R,mv,act){const col=s=>{const id=Object.keys(G.seat).find(k=>G.seat[k]===s);return id&&R.players[id]?PC[R.players[id].c][1]:'#bbb'};
  const rc=(c,f)=>`<rect x="${c[0]}" y="${c[1]}" width="1" height="1" fill="${f}" stroke="#555" stroke-width=".05"/>`;
  let h=`<svg viewBox="0 0 19 19" style="width:100%;background:#fff;border-radius:12px;touch-action:manipulation">`;
  [0,1,2,3].forEach(s=>{h+=`<circle cx="${PH[s][0]}" cy="${PH[s][1]}" r="3" fill="${col(s)}" stroke="#555" stroke-width=".1"/>`;for(let i=0;i<7;i++)h+=rc(pCor(s,i),col(s))});
  PT.forEach((c,k)=>{const n=k+1,s=[5,22,39,56].indexOf(n);h+=rc(c,s>=0?col(s):PSAFE.includes(n)?'#ccc':'#fff');if(PSAFE.includes(n))h+=`<circle cx="${c[0]+.5}" cy="${c[1]+.5}" r=".2" fill="none" stroke="#555" stroke-width=".07"/>`});
  h+='<rect x="8" y="8" width="3" height="3" fill="#eee" stroke="#555" stroke-width=".08"/>';
- Object.keys(G.pos).filter(id=>R.players[id]).forEach(id=>G.pos[id].forEach((p,i)=>{const [x,y]=pXY(G,id,i),k=id+i,t=`translate(${x}px,${y}px)`,on=id===me&&mv.some(m=>m.i===i);
+ Object.keys(G.pos).filter(id=>R.players[id]).forEach(id=>G.pos[id].forEach((p,i)=>{const [x,y]=pXY(G,id,i),k=id+i,t=`translate(${x}px,${y}px)`,on=id===act&&mv.some(m=>m.i===i);
   h+=`<g data-t="${t}" style="transform:${pOld[k]||t};transition:transform .5s" ${on?`data-a="pmv" data-v="${i}"`:''}><circle r="${on?.62:.45}" fill="${col(G.seat[id])}" stroke="${on?'#00b8d4':'#000'}" stroke-width="${on?.22:.1}"/></g>`;pOld[k]=t}));
  return h+'</svg>'}
 const pAnim=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-t]').forEach(e=>e.style.transform=e.dataset.t)));
-function pPlay(R){const G=R.g,id=pCur(R),p=R.players[id],yo=id===me,h=R.host===me;
- if(G.win){return `<h2>🏆 Gana ${esc(R.players[G.win]?.name||'')}</h2>${pBoard(G,R,[])}<button class="btn s" data-a="pexit">Salir</button>`}
+function pPlay(R,loc){const G=R.g,id=pCur(R),p=R.players[id],yo=loc||id===me,h=!loc&&R.host===me,exit=loc?'':'<button class="btn s" data-a="pexit">Salir</button>';
+ if(G.win){return `<h2>🏆 Gana ${esc(R.players[G.win]?.name||'')}</h2>${pBoard(G,R,[])}${exit}`}
  const all=R.dice?pMoves(G,id):[],vals=[...new Set(all.map(m=>m.v))];if(!vals.includes(pSel))pSel=vals[0];const mv=all.filter(m=>m.v===pSel);
- return `<div style="background:${PC[p.c][1]};color:${pInk(p.c)};border-radius:14px;padding:8px;text-align:center;font-weight:800">Turno de ${PC[p.c][0]} · ${esc(p.name)}${yo?' (tú)':''}</div>${pBoard(G,R,yo?mv:[])}<button data-a="pmroll" ${yo&&!R.dice?'':'disabled'} aria-label="Tirar los dados" style="display:flex;gap:16px;justify-content:center;width:100%;background:none;border:0;padding:6px;zoom:.7">${pDie(R.dice?.[0])}${pDie(R.dice?.[1])}</button><p class="c">${G.msg||(R.dice?(yo&&all.length?'Elige número y toca una ficha marcada':''):yo?'Pulsa los dados':'Esperando la tirada…')}</p>${yo&&all.length?vals.map(v=>`<button class="btn ${v===pSel?'':'s'}" data-a="psel" data-v="${v}">${v?'Mover '+v:'Sacar ficha (5)'}</button>`).join(''):''}${yo&&R.dice&&!all.length?`<button class="btn" data-a="pmpass">${R.dice[0]===R.dice[1]&&G.dbl<3?'Volver a tirar':'Pasar turno'}</button>`:''}${h&&!yo?'<button class="btn s" data-a="pskip">Saltar su turno</button>':''}<button class="btn s" data-a="pexit">Salir</button>`}
+ return `<div style="background:${PC[p.c][1]};color:${pInk(p.c)};border-radius:14px;padding:8px;text-align:center;font-weight:800">Turno de ${PC[p.c][0]} ${loc?'':'· '+esc(p.name)+(yo?' (tú)':'')}</div>${pBoard(G,R,yo?mv:[],id)}<button data-a="pmroll" ${yo&&!R.dice?'':'disabled'} aria-label="Tirar los dados" style="display:flex;gap:16px;justify-content:center;width:100%;background:none;border:0;padding:6px;zoom:.7">${pDie(R.dice?.[0])}${pDie(R.dice?.[1])}</button><p class="c">${G.msg||(R.dice?(yo&&all.length?'Elige número y toca una ficha marcada':''):yo?'Pulsa los dados':'Esperando la tirada…')}</p>${yo&&all.length?vals.map(v=>`<button class="btn ${v===pSel?'':'s'}" data-a="psel" data-v="${v}">${v?'Mover '+v:'Sacar ficha (5)'}</button>`).join(''):''}${yo&&R.dice&&!all.length?`<button class="btn" data-a="pmpass">${R.dice[0]===R.dice[1]&&G.dbl<3?'Volver a tirar':'Pasar turno'}</button>`:''}${h&&!yo?'<button class="btn s" data-a="pskip">Saltar su turno</button>':''}${exit}`}
+let LR=null;
+const pCtx=()=>{const l=S.scr==='pplay',R=l?LR:room;return{R,my:l?pCur(R):me,save:o=>{if(l){Object.assign(R,o);render();pAnim()}else updateDoc(pRef(code),o)}}};
 const pFresh=g=>({...g,dbl:0,last:-1,mv:[],msg:'',dice:null});
 Object.assign(V,{
 pgame:()=>bk('home')+`<h2>🎲 Parchís</h2><button class="btn" data-a="go" data-v="plocal">📱 1 móvil</button><button class="btn" data-a="go" data-v="pmulti">📲 Varios móviles</button><button class="btn s" data-a="go" data-v="pjoin">🔑 Unirse a sala</button>`,
 plocal:()=>bk('pgame')+`<h2>¿Cuántos jugáis?</h2>${[2,3,4].map(n=>`<button class="btn ${PL.n===n?'':'s'}" data-a="pn" data-v="${n}">${n} jugadores</button>`).join('')}<p class="c">Toca un color para ponerlo o quitarlo, en orden de turno (${PL.cols.length}/${PL.n})</p><div>${PC.map((c,i)=>{const k=PL.cols.indexOf(i);return `<button class="btn" data-a="pcol" data-v="${i}" style="background:${c[1]};color:${pInk(i)};border:2px solid #fff4">${k<0?'':k+1+'. '}${c[0]}</button>`}).join('')}</div><button class="btn" data-a="pgo" ${PL.cols.length===PL.n?'':'disabled'}>Comenzar</button>`,
-pplay:()=>bk('plocal')+pTurn(PL.cols[PL.t],'',PL.d,true,'proll','ppass'),
+pplay:()=>bk('plocal')+pPlay(LR,true),
 pmulti:()=>bk('pgame')+`<h2>Crear sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><button class="btn" data-a="pcreate">Crear sala</button>`,
 pjoin:()=>bk('pgame')+`<h2>Unirse a sala</h2><label>Tu nombre</label><input id="nm" maxlength="14"><label>Código de sala</label><input id="cd" maxlength="4" style="text-transform:uppercase"><button class="btn" data-a="pjoinok">Entrar</button>`,
 proom:()=>{const R=room;if(!R)return'<p class="c">Cargando…</p>';const h=R.host===me,L=pList(),out='<button class="btn s" data-a="pexit">Salir</button>';
@@ -1673,7 +1675,7 @@ proom:()=>{const R=room;if(!R)return'<p class="c">Cargando…</p>';const h=R.hos
 Object.assign(A,{
 pn:v=>{PL.n=+v;PL.cols=PL.cols.slice(0,PL.n);render()},
 pcol:v=>{const i=+v,k=PL.cols.indexOf(i);if(k>=0)PL.cols.splice(k,1);else if(PL.cols.length<PL.n)PL.cols.push(i);render()},
-pgo:()=>{PL.t=0;PL.d=null;go('pplay')},
+pgo:()=>{const order=PL.cols.map((_,i)=>'p'+i),S4=order.length===2?[0,2]:[0,1,2,3],players={},seat={},pos={};order.forEach((id,i)=>{players[id]={c:PL.cols[i],name:PC[PL.cols[i]][0]};seat[id]=S4[i];pos[id]=[-1,-1,-1,-1]});LR={players,order,turn:'p0',dice:null,g:pFresh({seat,pos,win:''})};pOld={};go('pplay')},
 proll:()=>{PL.d=[rnd(6)+1,rnd(6)+1];render()},
 ppass:()=>{if(PL.d[0]!==PL.d[1])PL.t=(PL.t+1)%PL.cols.length;PL.d=null;render()},
 pcreate:async()=>{const name=g('nm').trim();if(!name)return alert('Pon tu nombre');await ready;const cd=await newCode();await setDoc(pRef(cd),{game:'parchis',host:me,state:'lobby',players:{[me]:{name,c:-1,j:Date.now()}},order:[],turn:'',dice:null,created:Date.now()});LS.imp_s=cd;enterP(cd)},
@@ -1681,10 +1683,10 @@ pjoinok:async()=>{const name=g('nm').trim(),cd=g('cd').trim().toUpperCase();if(!
 ppick:v=>runTransaction(db,async tx=>{const d=(await tx.get(pRef(code))).data();if(Object.entries(d.players).some(([id,p])=>id!==me&&p.c===+v))return;tx.update(pRef(code),{['players.'+me+'.c']:+v})}),
 pkick:v=>updateDoc(pRef(code),{['players.'+v]:deleteField()}),
 pstart:()=>{const L=pList();if(L.length<2||L.some(([,p])=>p.c<0))return;const order=L.map(x=>x[0]),S4=L.length===2?[0,2]:[0,1,2,3],seat={},pos={};order.forEach((id,i)=>{seat[id]=S4[i];pos[id]=[-1,-1,-1,-1]});pOld={};updateDoc(pRef(code),{state:'play',order,turn:order[0],dice:null,g:pFresh({seat,pos,win:''})})},
-pmroll:()=>{if(pCur(room)!==me||room.dice)return;const d=[rnd(6)+1,rnd(6)+1];updateDoc(pRef(code),{turn:me,dice:d,g:{...pRoll({...room.g},me,d),dice:d}})},
+pmroll:()=>{const{R,my,save}=pCtx();if(pCur(R)!==my||R.dice)return;const d=[rnd(6)+1,rnd(6)+1];save({turn:my,dice:d,g:{...pRoll({...R.g},my,d),dice:d}})},
 psel:v=>{pSel=+v;render();pAnim()},
-pmv:v=>{if(pCur(room)!==me||!room.dice)return;const m=pMoves(room.g,me).find(x=>x.i===+v&&x.v===pSel);if(m)updateDoc(pRef(code),{g:pMove(room.g,me,m)})},
-pmpass:()=>{const d=room.dice,G=room.g;if(!d||pCur(room)!==me)return;const again=d[0]===d[1]&&G.dbl<3;updateDoc(pRef(code),{turn:again?me:pNext(room),dice:null,g:again?{...G,mv:[],msg:'',dice:null}:pFresh(G)})},
+pmv:v=>{const{R,my,save}=pCtx();if(pCur(R)!==my||!R.dice)return;const m=pMoves(R.g,my).find(x=>x.i===+v&&x.v===pSel);if(m)save({g:pMove(R.g,my,m)})},
+pmpass:()=>{const{R,my,save}=pCtx(),d=R.dice,G=R.g;if(!d||pCur(R)!==my)return;const again=d[0]===d[1]&&G.dbl<3;save({turn:again?my:pNext(R),dice:null,g:again?{...G,mv:[],msg:'',dice:null}:pFresh(G)})},
 pskip:()=>updateDoc(pRef(code),{turn:pNext(room),dice:null,g:pFresh(room.g)}),
 pexit:async()=>{if(!confirm('¿Salir de la sala?'))return;const c=code,R=room;unsub&&unsub();leave();try{if(R.host===me)await deleteDoc(pRef(c));else await updateDoc(pRef(c),{['players.'+me]:deleteField()})}catch(e){}}
 });
